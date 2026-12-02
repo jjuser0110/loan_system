@@ -564,10 +564,18 @@
 
                         <div class="col-xl-3 mb-3">
                             <label>{{ __('table.start_date') }}</label>
-                            <input type="text"
-                                class="form-control readonly-field"
-                                value="{{ $loan?->year_month ?? '' }}"
-                                readonly>
+                            {{-- editable until the first payment, same as SKIM B --}}
+                            @if($hasPayment)
+                                <input type="text"
+                                    class="form-control readonly-field"
+                                    value="{{ $loan?->year_month ?? '' }}"
+                                    readonly>
+                            @else
+                                <input type="text"
+                                    name="start_date"
+                                    class="form-control datepicker"
+                                    value="{{ $loan?->year_month ?? '' }}">
+                            @endif
                         </div>
 
                         <div class="col-xl-3 mb-3">

@@ -585,8 +585,9 @@ class LoanController extends Controller
                     'balance' => $loan_amount,
                     'interest' => 0,
                     'interest_balance' => 0,
-                    'outstanding' => $loan_amount + $installment,
-                    'next_due_date' => Carbon::now()->addMonths(1)->format('Y-m-d'),
+                    'outstanding' => $loan_amount,
+                    // first payment is due one month after the Year/Month date picked (same as the schedule)
+                    'next_due_date' => Carbon::parse($v['year_month'])->addMonths(1)->format('Y-m-d'),
                     'next_due_amount' => ($loan_amount/100) * $v['interest_rate'],
                     'alternate_code' => $alternate_code,
                     'receipt_no' => $receipt_no,
@@ -630,7 +631,8 @@ class LoanController extends Controller
                     'payment' => $total_loan,
                     'balance' => $total_loan,
                     'outstanding' => $total_loan,
-                    'next_due_date' => Carbon::now()->addMonths(1)->format('Y-m-d'),
+                    // first payment is due one month after the Year/Month date picked (same as the schedule)
+                    'next_due_date' => Carbon::parse($v['year_month'])->addMonths(1)->format('Y-m-d'),
                     'next_due_amount' => $first_payment,
                     'alternate_code' => $alternate_code,
                     'receipt_no' => $receipt_no,
@@ -826,12 +828,7 @@ class LoanController extends Controller
     }
 
     public function update_outstanding(Loan $loan){
-        $outstanding = $loan->balance + $loan->late_balance + $loan->interest_balance;
-
-        // only SKIM A includes the installment
-        if ($loan->interest_group === 'SKIM A') {
-            $outstanding += $loan->installment;
-        }
+        $outstanding = $loan->calculateOutstanding();
 
         $isFullyPaid = $outstanding <= 0 && $loan->balance <= 0;
         $loan->update([
@@ -960,6 +957,10 @@ class LoanController extends Controller
 
                 $newInterestAmt = bcmul($loan_amount, bcdiv($interest_rate, '100', 10), 10);
 
+                // Start date can only change before the first payment (same as SKIM B)
+                $hasPayment   = Payment::where('loan_id', $loan->id)->exists();
+                $newStartDate = (!$hasPayment && !empty($v['start_date'])) ? $v['start_date'] : $loan->year_month;
+
                 $loan->update([
                     'loan_amount'    => $loan_amount,
                     'interest_rate'  => $interest_rate,
@@ -968,7 +969,7 @@ class LoanController extends Controller
                     'balance'        => $loan_amount,
                     'payment'        => $loan_amount,
                     'processing_fee' => $processing_fee,
-                    'year_month'     => $v['start_date'] ?? $loan->year_month,
+                    'year_month'     => $newStartDate,
                 ]);
 
                 PaymentSchedule::where('loan_code', $loan_code)
@@ -980,9 +981,10 @@ class LoanController extends Controller
                     ->orderByDesc('due_date')
                     ->first();
 
+                // nothing paid yet: first schedule is one month after the start date
                 $nextDueDate = $lastPaidSchedule
                     ? Carbon::parse($lastPaidSchedule->due_date)->addMonth()
-                    : Carbon::now()->startOfMonth();
+                    : Carbon::parse($newStartDate)->addMonth();
 
                 $newScheduleCode = $lastPaidSchedule
                     ? $this->incrementScheduleCode($lastPaidSchedule->schedule_code, $loan_code)
@@ -1003,6 +1005,11 @@ class LoanController extends Controller
                     'late_paid_amount'     => 0,
                     'closed'               => 0,
                 ]);
+
+                // keep Payment Due and Outstd in line with the new schedule / balance
+                $loan->refresh();
+                $this->update_due_date($loan);
+                $this->update_outstanding($loan);
 
             } else if ($loan->interest_group == 'SKIM B') {
 

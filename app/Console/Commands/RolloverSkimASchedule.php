@@ -7,6 +7,8 @@ use App\Traits\IncrementsScheduleCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\PaymentSchedule;
+use App\Models\Loan;
+use App\Models\Payment;
 use Carbon\Carbon;
 
 class RolloverSkimASchedule extends Command
@@ -31,6 +33,7 @@ class RolloverSkimASchedule extends Command
 
         if ($loans->isEmpty()) {
             $this->info('No SKIM A loans found.');
+            $this->syncLoanTotals();
             return;
         }
 
@@ -112,5 +115,58 @@ class RolloverSkimASchedule extends Command
 
         $this->info("Done. Created: {$created}, Skipped: {$skipped}");
         Log::info("SKIM A Rollover — Created: {$created}, Skipped: {$skipped}, Date: {$today->toDateString()}");
+
+        $this->syncLoanTotals();
+    }
+
+    /**
+     * Keep each loan's saved Outstd and Payment Due correct (safe to run every night):
+     *  - SKIM A Outstd = balance + unpaid late (Loan::calculateOutstanding)
+     *  - loans with no payment yet: Payment Due = first schedule still owing
+     *    (loans that were created with "today + 1 month" instead of "Year/Month + 1 month")
+     * Only outstanding / next_due_date / next_due_amount are touched.
+     */
+    private function syncLoanTotals(): void
+    {
+        $outstdFixed = 0;
+        $dueFixed    = 0;
+
+        foreach (Loan::where('interest_group', 'SKIM A')->get() as $loan) {
+            $new = round(max(0, $loan->calculateOutstanding()), 2);
+            if (abs((float) $loan->outstanding - $new) >= 0.005) {
+                DB::table('loans')->where('id', $loan->id)->update(['outstanding' => $new]);
+                $outstdFixed++;
+            }
+        }
+
+        $paidLoanIds = Payment::query()->distinct()->pluck('loan_id')->flip();
+
+        foreach (Loan::all() as $loan) {
+            if (isset($paidLoanIds[$loan->id])) continue;
+
+            $owing = '(payment_amount - (paid_amount + discount_amount)) + (interest_amount - interest_paid_amount) + (late_amount - late_paid_amount)';
+            $first = PaymentSchedule::where('loan_code', $loan->loan_code)
+                ->whereRaw("{$owing} > 0")
+                ->orderBy('due_date', 'asc')
+                ->first();
+            if (!$first) continue;
+
+            $dueDate = substr((string) $first->due_date, 0, 10);
+            if (substr((string) $loan->next_due_date, 0, 10) === $dueDate) continue;
+
+            $amount = PaymentSchedule::where('loan_code', $loan->loan_code)
+                ->whereDate('due_date', $dueDate)
+                ->selectRaw("SUM({$owing}) as owing")
+                ->value('owing');
+
+            DB::table('loans')->where('id', $loan->id)->update([
+                'next_due_date'   => $dueDate,
+                'next_due_amount' => round((float) $amount, 2),
+            ]);
+            $dueFixed++;
+        }
+
+        $this->info("Loan totals synced. Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}");
+        Log::info("Loan totals sync — Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}");
     }
 }

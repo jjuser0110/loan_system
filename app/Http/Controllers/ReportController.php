@@ -883,16 +883,19 @@ class ReportController extends Controller
 
             // NO description filter here — history shows all records including updated ones
 
+            if ($companyId) {
+                $query->where('payment_methods.company_id', $companyId);
+            }
+
+            // All rows of these accounts (every date) -> used for the running Account Total
+            $allDatesQuery = clone $query;
+
             // Date filter follows the Date column shown in the table
             if ($fromDate) {
                 $query->whereRaw("({$dateExpr}) >= ?", [$fromDate]);
             }
             if ($toDate) {
                 $query->whereRaw("({$dateExpr}) <= ?", [$toDate]);
-            }
-
-            if ($companyId) {
-                $query->where('payment_methods.company_id', $companyId);
             }
 
             $total = $query->count();
@@ -920,19 +923,29 @@ class ReportController extends Controller
             $orderDir    = $request->input('order.0.dir', 'asc') === 'desc' ? 'desc' : 'asc';
             $orderCol    = $columnMap[$orderColIdx] ?? 'payment_method_logs.id';
 
-            $baseQuery = (clone $query); // clone BEFORE orderBy/skip/take
+            // Date column sorts by the date shown (e.g. a back-dated loan goes to its own date)
+            if ($orderColIdx === 2) {
+                $query->orderBy(\DB::raw("({$dateExpr})"), $orderDir)
+                      ->orderBy('payment_method_logs.id', $orderDir);
+            } else {
+                $query->orderBy($orderCol, $orderDir);
+            }
 
-            $data = $query->orderBy($orderCol, $orderDir)
-                        ->skip($start)
+            $data = $query->skip($start)
                         ->take($length)
                         ->get();
 
-            $firstRow = $baseQuery
-                ->orderBy('payment_method_logs.id', 'asc')
-                ->select('payment_method_logs.total')
-                ->first();
+            // Running Account Total in date order. Every history row is a real money movement,
+            // so each row's own amount is used.
+            [$balances, $openingBalance] = $this->runningAccountTotals(
+                $allDatesQuery, $dateExpr, 'payment_method_logs.amount', $fromDate, $toDate
+            );
 
-            $openingBalance = (float) ($firstRow->total ?? 0);
+            foreach ($data as $row) {
+                if (isset($balances[$row->id])) {
+                    $row->account_total_amount = $balances[$row->id];
+                }
+            }
 
             return response()->json([
                 "draw"            => intval($draw),
@@ -989,42 +1002,46 @@ class ReportController extends Controller
                     'customers.customer_name as customer_name',
                     'customers.id as customer_id',
                     'companies.id as company_id',
-                    'loans.balance as balance',
+                    // Balance right after this payment = the loan's balance today + everything later
+                    // payments took off it (payment + discount - top up). Deleted payments don't count.
                     \DB::raw("
-                        (loans.payment + COALESCE(loans.interest, 0) + COALESCE(loans.installment, 0))
-                        - COALESCE((
-                            SELECT SUM(
-                                p2.payment_amount
-                                + COALESCE(p2.late_paid_amount, 0)
-                                + COALESCE(p2.interest_paid_amount, 0)
-                                + COALESCE(p2.discount_amount, 0)
-                                - COALESCE(p2.top_up, 0)
-                            )
+                        loans.balance + COALESCE((
+                            SELECT SUM(p2.payment_amount + COALESCE(p2.discount_amount, 0) - COALESCE(p2.top_up, 0))
                             FROM payments p2
                             WHERE p2.loan_id = payments.loan_id
-                            AND p2.id <= payments.id
-                        ), 0) as outstanding_balance
-                    "),
-                    \DB::raw("
-                        loans.loan_amount
-                        - COALESCE((
-                            SELECT SUM(
-                                p2.payment_amount
-                                + COALESCE(p2.late_paid_amount, 0)
-                                + COALESCE(p2.interest_paid_amount, 0)
-                                + COALESCE(p2.discount_amount, 0)
-                                - COALESCE(p2.top_up, 0)
-                            )
-                            FROM payments p2
-                            WHERE p2.loan_id = payments.loan_id
-                            AND p2.id <= payments.id
+                              AND p2.deleted_at IS NULL
+                              AND (p2.created_at > payments.created_at
+                                   OR (p2.created_at = payments.created_at AND p2.id > payments.id))
                         ), 0) as balance
+                    "),
+                    // Outstd right after this payment, same rule as All Loans:
+                    //   SKIM A = balance + unpaid late, SKIM B = balance + unpaid late + unpaid interest.
+                    // = today's Outstd + what later payments took off it.
+                    \DB::raw("
+                        (CASE WHEN loans.interest_group = 'SKIM A'
+                              THEN GREATEST(0, loans.balance + COALESCE(loans.late_balance, 0))
+                              ELSE loans.outstanding END)
+                        + COALESCE((
+                            SELECT SUM(
+                                p2.payment_amount
+                                + COALESCE(p2.discount_amount, 0)
+                                + COALESCE(p2.late_paid_amount, 0)
+                                + IF(loans.interest_group = 'SKIM A', 0, COALESCE(p2.interest_paid_amount, 0))
+                                - COALESCE(p2.top_up, 0)
+                            )
+                            FROM payments p2
+                            WHERE p2.loan_id = payments.loan_id
+                              AND p2.deleted_at IS NULL
+                              AND (p2.created_at > payments.created_at
+                                   OR (p2.created_at = payments.created_at AND p2.id > payments.id))
+                        ), 0) as outstanding_balance
                     "),
                 ])
                 ->join('customers', 'customers.id', '=', 'payments.customer_id')
                 ->join('loans',     'loans.id',     '=', 'payments.loan_id')
                 ->join('companies', 'companies.id', '=', 'loans.company_id')
-                ->join('branches',  'branches.id',  '=', 'companies.branch_id');
+                ->join('branches',  'branches.id',  '=', 'companies.branch_id')
+                ->whereNull('payments.deleted_at');   // deleted payments are not shown
 
             // ── Role filter ──────────────────────────────────────────────
             switch (Auth::user()->role_id) {
@@ -1130,8 +1147,8 @@ class ReportController extends Controller
                 // accumulate paid amount
                 $totalPayment[$loanId] += $row->running_payment;
 
-                // deducted balance (kept as-is)
-                $row->deducted_balance = (float) ($row->payment ?? 0) - $totalPayment[$loanId];
+                // used by the PDF "Balance" column: same as the Balance column on screen
+                $row->deducted_balance = (float) $row->balance;
 
                 // this is what you want
                 $row->total_paid_amount = $totalPayment[$loanId];

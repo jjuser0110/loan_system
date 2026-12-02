@@ -111,4 +111,21 @@ class Loan extends Model
     {
         return $this->morphMany(StockLog::class, 'content');
     }
+
+    /**
+     * Outstanding (Outstd) for this loan:
+     *   SKIM A = balance + unpaid late
+     *            (SKIM A interest is paid monthly and shown in Int / Payment Due; it is not added here)
+     *   SKIM B = balance + unpaid late + unpaid interest
+     */
+    public function calculateOutstanding(): float
+    {
+        $outstanding = (float) $this->balance + (float) $this->late_balance;
+
+        if ($this->interest_group !== 'SKIM A') {
+            $outstanding += (float) $this->interest_balance;
+        }
+
+        return round($outstanding, 2);
+    }
 }

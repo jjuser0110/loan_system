@@ -1208,7 +1208,7 @@ class PaymentController extends Controller
     {
         $loan->refresh();
 
-        $outstanding = round(max(0, $loan->balance + $loan->late_balance + $loan->interest_balance), 2);
+        $outstanding = round(max(0, $loan->calculateOutstanding()), 2);
         $data = ['outstanding' => $outstanding];
 
         if ($outstanding <= 0) {
