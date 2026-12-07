@@ -170,7 +170,7 @@
                     render: function(data, type, row) {
                         let actions = `<a href="{{ url('customer') }}/${row.customer_id}/edit#reference"><i class="bx bx-edit-alt"></i></a>`;
                         @if(Auth::user()->role_id != 4)
-                        actions += ` &nbsp; <a onclick="if(confirm('Are you sure?')){window.location.href='{{ route('reference.destroy', '') }}/${row.id}'}"><i class="bx bx-trash"></i></a>`;
+                        actions += ` &nbsp; <a onclick="if(confirm('Are you sure?')){window.location.href='{{ url('reference/destroy') }}/${row.id}'}"><i class="bx bx-trash"></i></a>`;
                         @endif
                         return actions;
                     }
