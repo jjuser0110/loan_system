@@ -15,6 +15,18 @@ use Illuminate\Support\Facades\Auth;
 
 class BadminController extends Controller
 {
+
+    /**
+     * Setup pages are only for Super Admin (1) and Branch Admin (2),
+     * the same roles the sidebar shows them to.
+     */
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            abort_unless(in_array(Auth::user()->role_id, [1, 2]), 403);
+            return $next($request);
+        });
+    }
     public function index(Request $request)
     {
         $badmin = User::where('role_id',2)->get();
@@ -51,12 +63,14 @@ class BadminController extends Controller
 
     public function edit(User $badmin)
     {
+        abort_unless($badmin->role_id == 2, 403);
         $branches = Branch::all();
         return view('badmin.create')->with('badmin',$badmin)->with('branches',$branches);
     }
 
     public function update(Request $request, User $badmin)
     {
+        abort_unless($badmin->role_id == 2, 403);
         // dd($request->all());
         if ($request->password == null) {
             $data = $request->except('password');
@@ -69,12 +83,14 @@ class BadminController extends Controller
             $data['password'] = Hash::make($request->password);
         }
 
+        unset($data['role_id']);
         $badmin->update($data);
         return redirect()->route('badmin.index')->withSuccess('Data updated');
     }
 
     public function destroy(User $badmin)
     {
+        abort_unless($badmin->role_id == 2, 403);
         $badmin->delete();
 
         return redirect()->route('badmin.index')->withSuccess('Data deleted');

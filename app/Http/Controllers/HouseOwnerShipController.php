@@ -13,6 +13,18 @@ use Illuminate\Support\Facades\Auth;
 
 class HouseOwnerShipController extends Controller
 {
+
+    /**
+     * Setup pages are only for Super Admin (1) and Branch Admin (2),
+     * the same roles the sidebar shows them to.
+     */
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            abort_unless(in_array(Auth::user()->role_id, [1, 2]), 403);
+            return $next($request);
+        });
+    }
     public function index()
     {
         $house_ownership = HouseOwnership::all();

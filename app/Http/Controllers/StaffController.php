@@ -11,6 +11,31 @@ use Illuminate\Support\Facades\Auth;
 
 class StaffController extends Controller
 {
+    /**
+     * Staff (role 4) cannot manage staff accounts; the sidebar already hides it.
+     */
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            abort_if(Auth::user()->role_id == 4, 403);
+            return $next($request);
+        });
+    }
+
+    /**
+     * Only staff accounts the user can see in the staff list may be opened,
+     * changed or deleted (same rules as index()).
+     */
+    private function authorizeStaff(User $staff)
+    {
+        $user = Auth::user();
+        $allowed = $staff->role_id == 4 && ($user->company_id == null
+            ? ($user->branch_id == null || $staff->branch_id == $user->branch_id)
+            : $staff->company_id == $user->company_id);
+
+        abort_unless($allowed, 403);
+    }
+
     public function index(Request $request)
     {
         if (Auth::user()->company_id == null) {
@@ -75,6 +100,7 @@ class StaffController extends Controller
 
     public function edit(User $staff)
     {
+        $this->authorizeStaff($staff);
         if (Auth::user()->company_id == null) {
             if (Auth::user()->branch_id == null) {
                 $company = Company::all();
@@ -90,6 +116,7 @@ class StaffController extends Controller
 
     public function update(Request $request, User $staff)
     {
+        $this->authorizeStaff($staff);
         if ($request->password == null) {
             $data = $request->except(['password', 'allow_outside_hours']);
         } else {
@@ -111,6 +138,7 @@ class StaffController extends Controller
         $data['login_time_start']    = $request->login_time_start ?: null;
         $data['login_time_end']      = $request->login_time_end ?: null;
 
+        unset($data['role_id']);
         $staff->update($data);
 
         return redirect()->route('staff.index')->withSuccess('Data updated');
@@ -118,6 +146,7 @@ class StaffController extends Controller
 
     public function destroy(User $staff)
     {
+        $this->authorizeStaff($staff);
         $staff->delete();
 
         return redirect()->route('staff.index')->withSuccess('Data deleted');

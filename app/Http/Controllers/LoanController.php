@@ -915,6 +915,8 @@ class LoanController extends Controller
 
     public function updateStatus(Request $request, $loan_code)
     {
+        $loan = Loan::where('loan_code', $loan_code)->firstOrFail();
+        abort_unless($this->accessToLoan($loan), 403);
         Loan::where('loan_code', $loan_code)->update(['status' => $request->status]);
         return redirect()->back()->withSuccess('Status updated successfully');
     }
@@ -925,6 +927,7 @@ class LoanController extends Controller
             DB::beginTransaction();
 
             $loan = Loan::where('loan_code', $loan_code)->firstOrFail();
+            abort_unless($this->accessToLoan($loan), 403);
 
             $v = $request->validate([
                 'loan_amount'    => 'required|numeric|min:1',

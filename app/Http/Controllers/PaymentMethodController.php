@@ -405,6 +405,14 @@ class PaymentMethodController extends Controller
     {
         try {
             $paymentMethod = PaymentMethod::findOrFail($id);
+
+            // Same access rule as update(): staff can't delete, others only their own
+            if (Auth::user()->role_id == 4 || (Auth::user()->role_id > 1
+                && $paymentMethod->company_id != Auth::user()->company_id
+                && $paymentMethod->branch_id != Auth::user()->branch_id)) {
+                return response()->json(['success' => false, 'message' => 'Access denied.']);
+            }
+
             $paymentMethod->delete();
             return response()->json(['success' => true, 'message' => 'Payment method deleted successfully.']);
         } catch (\Exception $e) {

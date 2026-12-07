@@ -13,6 +13,7 @@ class DocumentController extends Controller
 {
     public function index(Customer $customer)
     {
+        abort_unless($this->accessToCustomer($customer), 403);
         $documents = $customer->documents()->latest()->get()->map(function ($doc) {
             return [
                 'id'           => $doc->id,
@@ -32,13 +33,14 @@ class DocumentController extends Controller
 
     public function store(Request $request, Customer $customer)
     {
+        abort_unless($this->accessToCustomer($customer), 403);
         $request->validate([
             'file'   => 'required|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
             'remark' => 'nullable|string|max:500',
         ]);
 
         $file      = $request->file('file');
-        $ext       = strtolower($file->getClientOriginalExtension());
+        $ext       = $file->extension();
         $randomCode = Str::upper(Str::random(12));
         $filename  = $customer->customer_code . $randomCode . '.' . $ext;
 
@@ -62,12 +64,14 @@ class DocumentController extends Controller
 
     public function download(Customer $customer, Document $doc)
     {
+        abort_unless($this->accessToCustomer($customer), 403);
         abort_if($doc->customer_id !== $customer->id, 403);
         return Storage::disk('public')->download($doc->file_path, $doc->file_name);
     }
 
     public function destroy(Customer $customer, Document $doc)
     {
+        abort_unless($this->accessToCustomer($customer), 403);
         abort_if($doc->customer_id !== $customer->id, 403);
         Storage::disk('public')->delete($doc->file_path);
         $doc->delete();
@@ -76,6 +80,7 @@ class DocumentController extends Controller
 
     public function updateRemark(Request $request, Customer $customer, Document $doc)
     {
+        abort_unless($this->accessToCustomer($customer), 403);
         abort_if($doc->customer_id !== $customer->id, 403);
 
         $request->validate([

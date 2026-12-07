@@ -264,6 +264,7 @@ class CustomerController extends Controller
     public function updateWork(Request $request, $id)
     {
         $customer = Customer::findOrFail($id);
+        abort_unless($this->accessToCustomer($customer), 403);
         
         $workData = $request->all();
         $workData['company_city'] = strtolower($request->company_city);
@@ -276,6 +277,9 @@ class CustomerController extends Controller
 
     public function storeReference(Request $request)
     {
+        $customer = Customer::find($request->customer_id);
+        abort_unless($customer && $this->accessToCustomer($customer), 403);
+
         Reference::create($this->referenceDataFromRequest($request));
         
         return redirect()->to(url()->previous() . '#reference')->withSuccess('Reference information saved successfully');
@@ -285,6 +289,7 @@ class CustomerController extends Controller
     {
         $reference = Reference::findOrFail($id);
         $customer = Customer::findOrFail($reference->customer_id);
+        abort_unless($this->accessToCustomer($customer), 403);
         $races = Race::all();
         $states = State::all();
         $reference_types = ReferenceType::all();
@@ -302,6 +307,7 @@ class CustomerController extends Controller
     public function updateReference(Request $request, $id)
     {
         $reference = Reference::findOrFail($id);
+        $this->authorizeCustomerRecord($reference->customer_id);
         
         $reference->update($this->referenceDataFromRequest($request));
 
@@ -312,6 +318,7 @@ class CustomerController extends Controller
     {
         $company = $this->scopedCompaniesTable()->get();
         $customer = Customer::findOrFail($customer);
+        abort_unless($this->accessToCustomer($customer), 403);
         $races = Race::all();
         $states = State::all();
         $employer_types = EmployerType::all();
@@ -383,6 +390,7 @@ class CustomerController extends Controller
             }
 
             $customer = Customer::findOrFail($id);
+            abort_unless($this->accessToCustomer($customer), 403);
 
             if (auth()->user()->role_id == 4) {
                 $request->merge([
@@ -521,6 +529,7 @@ class CustomerController extends Controller
     {
         try {
             $reference = Reference::findOrFail($id);
+            $this->authorizeCustomerRecord($reference->customer_id);
             $reference->delete();
             
             return redirect()->to(url()->previous() . '#reference')->withSuccess('Reference deleted successfully');
@@ -531,6 +540,8 @@ class CustomerController extends Controller
 
     public function storeAsset(Request $request)
     {
+        $this->authorizeCustomerRecord($request->customer_id);
+
         $assetData = $request->all();
         
         Asset::create($assetData);
@@ -541,6 +552,7 @@ class CustomerController extends Controller
     public function editAsset($id)
     {
         $asset = Asset::findOrFail($id);
+        $this->authorizeCustomerRecord($asset->customer_id);
         
         return response()->json([
             'asset' => $asset
@@ -550,6 +562,7 @@ class CustomerController extends Controller
     public function updateAsset(Request $request, $id)
     {
         $asset = Asset::findOrFail($id);
+        $this->authorizeCustomerRecord($asset->customer_id);
         
         $asset->update($request->all());
         
@@ -560,12 +573,23 @@ class CustomerController extends Controller
     {
         try {
             $asset = Asset::findOrFail($id);
+            $this->authorizeCustomerRecord($asset->customer_id);
             $asset->delete();
             
             return redirect()->to(url()->previous() . '#asset')->withSuccess('Asset deleted successfully');
         } catch (\Exception $e) {
             return redirect()->back()->withError('Failed to delete asset');
         }
+    }
+
+    /**
+     * Stop users opening or changing a reference / asset that belongs to a
+     * customer outside their branch or company.
+     */
+    private function authorizeCustomerRecord($customerId)
+    {
+        $customer = Customer::find($customerId);
+        abort_unless($customer && $this->accessToCustomer($customer), 403);
     }
 
     /**
@@ -576,7 +600,7 @@ class CustomerController extends Controller
     {
         $folder     = 'customers/'.$customerCode.($isProfile ? '/profile' : '');
         $randomCode = ($isProfile ? 'profile_' : '').$customerCode.Str::upper(Str::random(12));
-        $filename   = $randomCode . '.' . $file->getClientOriginalExtension();
+        $filename   = $randomCode . '.' . $file->extension();
         return $file->storeAs($folder, $filename, 'public');
     }
 
