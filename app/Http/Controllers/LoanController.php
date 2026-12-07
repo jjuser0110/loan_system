@@ -227,7 +227,8 @@ class LoanController extends Controller
                     'branches.branch_code as branch_code',
                     DB::raw('(SELECT MAX(payments.created_at) 
                         FROM payments 
-                        WHERE payments.loan_id = loans.id) as latest_payment_date'),
+                        WHERE payments.loan_id = loans.id
+                        AND payments.deleted_at IS NULL) as latest_payment_date'),
                 ])
                 ->join('customers', 'customers.id', '=', 'loans.customer_id')
                 ->join('companies', 'companies.id', '=', 'loans.company_id')
