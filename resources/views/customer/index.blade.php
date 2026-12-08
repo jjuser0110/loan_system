@@ -138,6 +138,7 @@
         table_customer = $('#table-customer').DataTable({
             "processing": true,
             "serverSide": true,
+            search: { search: @json(request('search', '')) },
             "fixedHeader": false,
             "lengthMenu": [[100, 500, 1000, 100000000], [100, 500, 1000, 'All']],
             "ajax": {

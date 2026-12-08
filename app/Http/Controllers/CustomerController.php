@@ -125,6 +125,7 @@ class CustomerController extends Controller
                     $q->where('customers.customer_code', 'like', "%{$search}%")
                     ->orWhere('customers.customer_name', 'like', "%{$search}%")
                     ->orWhere('customers.nric_number', 'like', "%{$search}%")
+                    ->orWhereRaw("REPLACE(REPLACE(customers.nric_number, '-', ''), ' ', '') LIKE ?", ['%' . preg_replace('/[\s-]/', '', $search) . '%'])
                     ->orWhere('customers.email', 'like', "%{$search}%")
                     ->orWhere('customers.mobile', 'like', "%{$search}%")
                     ->orWhere('customers.address1', 'like', "%{$search}%")
@@ -215,6 +216,10 @@ class CustomerController extends Controller
                 if (!$company) {
                     throw new Exception('Selected company not found.');
                 }
+            }
+
+            if ($company && $this->nricTakenInCompany($request->nric_number, $company->id)) {
+                throw new Exception('This NRIC already exists in company ' . $company->company_code . '.');
             }
 
             // Prepare data for creation
@@ -431,6 +436,10 @@ class CustomerController extends Controller
             if ($request->remove_existing_image == '1' && !$request->hasFile('new_nric_image')) {
                 throw new Exception('NRIC image is required.');
             }
+
+            if ($this->nricTakenInCompany($request->nric_number, $customer->company_id, $customer->id)) {
+                throw new Exception('This NRIC already exists in company ' . $customer->company_code . '.');
+            }
             
             $customer->update([
                 'company_code' => $request->company_code,
@@ -627,27 +636,69 @@ class CustomerController extends Controller
 
     public function single_customer(Request $request)
     {
-        $nric = $request->nric_number;
+        $keyword = trim((string) $request->nric_number);
 
-        if (!$nric) {
+        if ($keyword === '') {
             return back()->with('error', 'Please enter a NRIC number.');
         }
 
-        // 1. Search in customers table (by nric_number)
-        $customer = Customer::where('nric_number', $nric)->first();
+        // Partial match on NRIC (with or without dashes) or name
+        $digits = '%' . preg_replace('/[\s-]/', '', $keyword) . '%';
+        $like   = '%' . $keyword . '%';
 
-        if ($customer) {
-            return redirect()->route('customer.edit', $customer->id);
+        // 1. Customers the user is allowed to see
+        $customers = Customer::where(function ($q) use ($like, $digits) {
+                $q->where('nric_number', 'like', $like)
+                  ->orWhereRaw("REPLACE(REPLACE(nric_number, '-', ''), ' ', '') LIKE ?", [$digits])
+                  ->orWhere('customer_name', 'like', $like);
+            })
+            ->limit(200)->get()
+            ->filter(fn ($c) => $this->accessToCustomer($c));
+
+        if ($customers->count() == 1) {
+            return redirect()->route('customer.edit', $customers->first()->id);
+        }
+        if ($customers->count() > 1) {
+            return redirect()->route('customer.index', ['search' => $keyword]);
         }
 
-        // 2. Search in references table (by new_ic)
-        $reference = \App\Models\Reference::where('new_ic', $nric)->first();
+        // 2. References the user is allowed to see
+        $references = \App\Models\Reference::where(function ($q) use ($like, $digits) {
+                $q->where('new_ic', 'like', $like)
+                  ->orWhereRaw("REPLACE(REPLACE(new_ic, '-', ''), ' ', '') LIKE ?", [$digits])
+                  ->orWhere('name', 'like', $like);
+            })
+            ->limit(200)->get()
+            ->filter(function ($r) {
+                $customer = Customer::find($r->customer_id);
+                return $customer && $this->accessToCustomer($customer);
+            });
 
-        if ($reference) {
-            return redirect()->to(route('customer.edit', $reference->customer_id) . '#reference');
+        if ($references->count() == 1) {
+            return redirect()->to(route('customer.edit', $references->first()->customer_id) . '#reference');
+        }
+        if ($references->count() > 1) {
+            return redirect()->route('reference.index', ['search' => $keyword]);
         }
 
         // 3. Not found
         return back()->with('error', 'No record found with this NRIC.');
+    }
+
+    /**
+     * True when another customer in the same company already has this NRIC
+     * (dashes and spaces ignored).
+     */
+    private function nricTakenInCompany($nric, $companyId, $exceptId = null)
+    {
+        $clean = preg_replace('/[\s-]/', '', (string) $nric);
+        if ($clean === '' || !$companyId) {
+            return false;
+        }
+
+        return Customer::where('company_id', $companyId)
+            ->whereRaw("REPLACE(REPLACE(nric_number, '-', ''), ' ', '') = ?", [$clean])
+            ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->exists();
     }
 }

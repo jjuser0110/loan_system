@@ -142,6 +142,7 @@ class ReferenceController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('references.name', 'like', "%{$search}%")
                       ->orWhere('references.new_ic', 'like', "%{$search}%")
+                      ->orWhereRaw("REPLACE(REPLACE(references.new_ic, '-', ''), ' ', '') LIKE ?", ['%' . preg_replace('/[\s-]/', '', $search) . '%'])
                       ->orWhere('references.mobile', 'like', "%{$search}%")
                       ->orWhere('references.city', 'like', "%{$search}%")
                       ->orWhere('references.state', 'like', "%{$search}%")
