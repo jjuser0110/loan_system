@@ -136,7 +136,18 @@
 @endsection
 
 @section('scripts')
+    <style>
+        /* No up/down arrows on number boxes */
+        input[type=number]::-webkit-outer-spin-button,
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+    </style>
     <script>
+        // Mouse wheel / arrow keys must not change number boxes
+        $(document).on('wheel', 'input[type=number]', function () { $(this).blur(); });
+        $(document).on('keydown', 'input[type=number]', function (e) {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+        });
         let searchTimeout;
         const searchInput = document.getElementById('customer_search');
         const dropdown = document.getElementById('customer_dropdown');
