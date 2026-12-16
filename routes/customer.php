@@ -14,6 +14,7 @@ Route::prefix('/customer')->as('customer.')->middleware(['auth'])->group(functio
     // Route::post('/update/{customer}', 'CustomerController@update')->name('update');
     Route::post('/delete', 'CustomerController@delete')->name('delete');
     Route::put('{id}/work', 'CustomerController@updateWork')->name('work.store');
+    Route::put('{id}/loan_remark', 'CustomerController@updateLoanRemark')->name('loan_remark.store');
     
     // Reference routes
     Route::post('reference', 'CustomerController@storeReference')->name('reference.store');

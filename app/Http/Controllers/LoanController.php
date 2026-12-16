@@ -834,7 +834,7 @@ class LoanController extends Controller
         $isFullyPaid = $outstanding <= 0 && $loan->balance <= 0;
         $loan->update([
             'outstanding' => $outstanding,
-            'status' => $isFullyPaid ? 'Fully Paid' : 'Active'
+            'status' => $isFullyPaid ? 'Fully Paid' : ($loan->status === 'Bad Debt' ? 'Bad Debt' : 'Active')
         ]);
     }
 

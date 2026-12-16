@@ -754,6 +754,19 @@
                                 </a>
                             </div>
 
+                            {{-- LOAN REMARK --}}
+                            <div class="card-body pb-0">
+                                <form action="{{ route('customer.loan_remark.store', $customer->id) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+                                    <label for="loan_remark">{{ __('table.remark') }}</label>
+                                    <textarea class="form-control" id="loan_remark" name="loan_remark" rows="3" placeholder="Enter remarks here...">{{ $customer->loan_remark ?? '' }}</textarea>
+                                    <div class="text-end mt-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">{{ __('table.save') }}</button>
+                                    </div>
+                                </form>
+                            </div>
+
                             {{-- LOAN TABLE --}}
                             <div class="card-body">
                                 <div style="margin-bottom: 10px;">
@@ -1540,6 +1553,8 @@
                     $(row).find('td').css('background-color', 'rgba(255, 220, 50, 0.25)');
                 } else if (data.status === 'Active') {
                     $(row).find('td').css('background-color', 'rgba(0, 180, 0, 0.08)');
+                } else if (data.status === 'Bad Debt') {
+                    $(row).find('td').css('background-color', 'rgba(255, 165, 0, 0.15)');
                 } else {
                     $(row).find('td').css('background-color', '');
                 }
@@ -1654,7 +1669,7 @@
                             'Active':     '#1a7a36',
                             'Fully Paid': '#a32d2d',
                             'Overdue':    '#7a6800',
-                            'Bad Debt':   '#7a6800',
+                            'Bad Debt':   '#e67e22',
                             'Blacklist':  '#7a6800',
                         };
                         let clr = colors[data] || '#7a6800';

@@ -266,6 +266,16 @@ class CustomerController extends Controller
         }
     }
 
+    public function updateLoanRemark(Request $request, $id)
+    {
+        $customer = Customer::findOrFail($id);
+        abort_unless($this->accessToCustomer($customer), 403);
+
+        $customer->update(['loan_remark' => $request->loan_remark]);
+
+        return redirect()->to(url()->previous() . '#loan')->withSuccess('Remark saved successfully');
+    }
+
     public function updateWork(Request $request, $id)
     {
         $customer = Customer::findOrFail($id);

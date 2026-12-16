@@ -66,7 +66,9 @@
                                     color: 
                                     {{ $loan->status == 'Active' ? 'green' : 
                                     ($loan->status == 'Overdue' ? '#7a6800' : 
-                                    ($loan->status == 'Fully Paid' ? 'red' : 'black')) }};
+                                    ($loan->status == 'Fully Paid' ? 'red' :
+                                    ($loan->status == 'Bad Debt' ? '#e67e22' : 'black'))) }};
+                                    background-color: {{ $loan->status == 'Bad Debt' ? 'rgba(255, 165, 0, 0.15)' : '' }};
                                     font-weight:700; 
                                     font-size: 1.5rem; 
                                     height: auto; 
@@ -77,6 +79,7 @@
                                 <option value="Active" style="color:green" {{ $loan->status == 'Active' ? 'selected' : '' }}>Active</option>
                                 <option value="Overdue" style="color:#7a6800" {{ $loan->status == 'Overdue' ? 'selected' : '' }}>Overdue</option>
                                 <option value="Fully Paid" style="color:red" {{ $loan->status == 'Fully Paid' ? 'selected' : '' }}>Fully Paid</option>
+                                <option value="Bad Debt" style="color:#e67e22; background-color:rgba(255, 165, 0, 0.15)" {{ $loan->status == 'Bad Debt' ? 'selected' : '' }}>Bad Debt</option>
 
                             </select>
                         </div>

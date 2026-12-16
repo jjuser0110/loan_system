@@ -53,6 +53,10 @@
                 <input class="form-check-input status-check" type="checkbox" value="Overdue" id="status_overdue" checked>
                 <label class="form-check-label" for="status_overdue">Overdue</label>
             </div>
+            <div class="form-check">
+                <input class="form-check-input status-check" type="checkbox" value="Bad Debt" id="status_bad_debt" checked>
+                <label class="form-check-label" for="status_bad_debt">Bad Debt</label>
+            </div>
         </div>
     </div>
 </div>

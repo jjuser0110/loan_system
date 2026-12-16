@@ -59,6 +59,7 @@ class Customer extends Model
         'salary_date',
         'salary_date_2',
         'work_remark',
+        'loan_remark',
     ];
 
     protected $dates = [

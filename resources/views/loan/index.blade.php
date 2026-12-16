@@ -10,6 +10,9 @@
     #table-loan tbody tr.row-active td {
         background-color: rgba(0, 200, 0, 0.1) !important;
     }
+    #table-loan tbody tr.row-bad-debt td {
+        background-color: rgba(255, 165, 0, 0.15) !important;
+    }
     #table-loan tbody tr.row-deleted td {
         background-color: rgba(192, 57, 43, 0.15) !important;
     }
@@ -354,8 +357,8 @@
                         }
                         const green = ['Active'];
                         const red = ['Fully Paid'];
-                        const yellow = ['Overdue', 'Bad Debt', 'Blacklist'];
-                        let clr = green.includes(data) ? 'green' : red.includes(data) ? 'red' : (yellow.includes(data) ? '#7a6800' : '#7a6800');
+                        const yellow = ['Overdue', 'Blacklist'];
+                        let clr = green.includes(data) ? 'green' : red.includes(data) ? 'red' : (data === 'Bad Debt' ? '#e67e22' : (yellow.includes(data) ? '#7a6800' : '#7a6800'));
                         return `<span style="color:${clr}">${data}</span>`;
                     }
                 },
@@ -404,7 +407,7 @@
                 }
             ],
             "rowCallback": function(row, data) {
-                $(row).removeClass('row-fully-paid row-overdue row-active row-deleted');
+                $(row).removeClass('row-fully-paid row-overdue row-active row-deleted row-bad-debt');
 
                 if (data.deleted_at) {
                     $(row).addClass('row-deleted');
@@ -414,6 +417,8 @@
                     $(row).addClass('row-overdue');
                 } else if (data.status === 'Active') {
                     $(row).addClass('row-active');
+                } else if (data.status === 'Bad Debt') {
+                    $(row).addClass('row-bad-debt');
                 }
             },
             "drawCallback": function() {
