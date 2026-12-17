@@ -334,6 +334,15 @@ class CustomerController extends Controller
         $company = $this->scopedCompaniesTable()->get();
         $customer = Customer::findOrFail($customer);
         abort_unless($this->accessToCustomer($customer), 403);
+
+        // Put back a company code that was lost on an earlier save
+        if (!$customer->company_code && $customer->company_id) {
+            $code = Company::where('id', $customer->company_id)->value('company_code');
+            if ($code) {
+                $customer->update(['company_code' => $code]);
+            }
+        }
+
         $races = Race::all();
         $states = State::all();
         $employer_types = EmployerType::all();
@@ -413,6 +422,7 @@ class CustomerController extends Controller
                     'nric_number' => $customer->nric_number,
                     'gender' => $customer->gender,
                     'race' => $customer->race,
+                    'company_code' => $customer->company_code,
                 ]);
             }
 
@@ -433,7 +443,7 @@ class CustomerController extends Controller
                         break;
 
                     default:
-                        if(Auth::user()->branch_id != $company->id){
+                        if(Auth::user()->company_id != $company->id){
                             throw new Exception('Company code does not found.');
                         }
                         break;
@@ -452,7 +462,7 @@ class CustomerController extends Controller
             }
             
             $customer->update([
-                'company_code' => $request->company_code,
+                'company_code' => $request->company_code ?: $customer->company_code,
                 'customer_name' => $request->customer_name,
                 'nric_number' => $request->nric_number,
                 'gender' => $request->gender,
