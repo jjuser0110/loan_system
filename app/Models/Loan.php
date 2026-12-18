@@ -128,4 +128,62 @@ class Loan extends Model
 
         return round($outstanding, 2);
     }
+
+    /**
+     * Take this loan back out of the company's Stock A / B / BB.
+     * Adds up every stock change made for the loan and its payments
+     * (loan created, payments, payment edits/deletes) and reverses the total.
+     * Runs only once per loan.
+     */
+    public function reverseStock(): bool
+    {
+        $done = StockLog::withTrashed()
+            ->where('loan_id', $this->id)
+            ->where('description', 'Loan Deleted')
+            ->exists();
+        if ($done) {
+            return false;
+        }
+
+        $company = Company::lockForUpdate()->find($this->company_id);
+        if (!$company) {
+            return false;
+        }
+
+        $columns = ['a' => 'stocka', 'b' => 'stockb', 'bb' => 'stockbb'];
+        $changed = false;
+
+        foreach ($columns as $type => $column) {
+            $net = (float) StockLog::withTrashed()
+                ->where('loan_id', $this->id)
+                ->where('stock_type', $type)
+                ->sum('amount');
+            $net = round($net, 2);
+            if (abs($net) < 0.005) {
+                continue;
+            }
+
+            $before = (float) $company->{$column};
+            $after  = round($before - $net, 2);
+
+            $this->stock_logs()->create([
+                'company_id'  => $company->id,
+                'loan_id'     => $this->id,
+                'type'        => 'delete',
+                'stock_type'  => $type,
+                'description' => 'Loan Deleted',
+                'prev_amount' => $before,
+                'amount'      => -$net,
+                'total'       => $after,
+            ]);
+            $company->{$column} = $after;
+            $changed = true;
+        }
+
+        if ($changed) {
+            $company->save();
+        }
+
+        return $changed;
+    }
 }

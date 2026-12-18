@@ -901,6 +901,10 @@ class LoanController extends Controller
                 'payment_method_id'=>$pm->id,
                 'total' => $pm_after
             ]);
+
+            // Take the loan back out of Stock A / B / BB
+            $loan->reverseStock();
+
             $loan->delete();
             DB::commit();
             return response()->json(['success' => true, 'message' => 'Payment deleted successfully.']);

@@ -166,7 +166,17 @@ class RolloverSkimASchedule extends Command
             $dueFixed++;
         }
 
-        $this->info("Loan totals synced. Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}");
-        Log::info("Loan totals sync — Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}");
+        // Deleted loans whose Stock A / B / BB was never given back
+        $stockFixed = 0;
+        foreach (Loan::onlyTrashed()->get() as $loan) {
+            DB::transaction(function () use ($loan, &$stockFixed) {
+                if ($loan->reverseStock()) {
+                    $stockFixed++;
+                }
+            });
+        }
+
+        $this->info("Loan totals synced. Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}, Deleted loan stock fixed: {$stockFixed}");
+        Log::info("Loan totals sync — Outstd fixed: {$outstdFixed}, Payment Due fixed: {$dueFixed}, Deleted loan stock fixed: {$stockFixed}");
     }
 }
