@@ -43,6 +43,7 @@ class AddDueInterestToLoans extends Command
             }
 
             $loan = DB::table('loans')
+                ->whereNull('deleted_at')
                 ->where('loan_code', $schedule->loan_code)
                 ->where('closed', 0)
                 ->first();

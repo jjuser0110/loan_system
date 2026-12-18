@@ -118,6 +118,11 @@ class CompanyController extends Controller
 
     public function destroy(Company $company)
     {
+        if (\App\Models\Customer::where('company_id', $company->id)->exists()
+            || \App\Models\Loan::where('company_id', $company->id)->exists()) {
+            return redirect()->route('company.index')->with('error', 'This company still has customers or loans and cannot be deleted.');
+        }
+
         $company->delete();
 
         return redirect()->route('company.index')->withSuccess('Data deleted');

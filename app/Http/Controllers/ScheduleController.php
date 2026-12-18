@@ -52,7 +52,8 @@ class ScheduleController extends Controller
                 ->join('customers', 'customers.id', '=', 'payment_schedules.customer_id')
                 ->join('companies', 'companies.id', '=', 'payment_schedules.company_id')
                 ->join('branches', 'branches.id', '=', 'companies.branch_id')
-                ->join('loans', 'loans.loan_code', '=', 'payment_schedules.loan_code');
+                ->join('loans', 'loans.loan_code', '=', 'payment_schedules.loan_code')
+                ->whereNull('loans.deleted_at');
 
             switch (Auth::user()->role_id) {
                 case 1:
@@ -307,6 +308,30 @@ class ScheduleController extends Controller
             $total = PaymentSchedule::where('loan_code',$loan->loan_code)->count();
             if($total <= 1){
                 throw new Exception('Failed to delete selected schedule.');
+            }
+
+            if (($s->paid_amount + $s->interest_paid_amount + $s->late_paid_amount + $s->discount_amount) > 0) {
+                throw new Exception('This schedule already has payments and cannot be deleted.');
+            }
+
+            // SKIM B: Stock BB holds the amount still to collect, so take this schedule out of it
+            if ($loan->interest_group == 'SKIM B' && $s->payment_amount > 0) {
+                $company = Company::lockForUpdate()->find($loan->company_id);
+                if ($company) {
+                    $before = (float) $company->stockbb;
+                    $after  = round($before - $s->payment_amount, 2);
+                    $loan->stock_logs()->create([
+                        'company_id'  => $company->id,
+                        'loan_id'     => $loan->id,
+                        'type'        => 'delete',
+                        'stock_type'  => 'bb',
+                        'description' => 'Schedule Deleted',
+                        'prev_amount' => $before,
+                        'amount'      => -$s->payment_amount,
+                        'total'       => $after,
+                    ]);
+                    $company->update(['stockbb' => $after]);
+                }
             }
 
             $loan->update([

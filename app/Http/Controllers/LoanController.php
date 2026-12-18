@@ -40,7 +40,7 @@ class LoanController extends Controller
             SUM(stockbb) as total_stockbb
         ')->first();
 
-        $loanQuery = DB::table('loans');
+        $loanQuery = DB::table('loans')->whereNull('loans.deleted_at');
 
         $companyList = Company::orderBy('company_name')->get();
 
@@ -107,6 +107,9 @@ class LoanController extends Controller
                 $query = DB::table('loans')->where('company_id',$companyId);
                 break;
         }
+        // deleted loans are not counted
+        $query->whereNull('loans.deleted_at');
+
         if(isset($request->loan_code)){
             $query->where('loans.loan_code', $request->loan_code);
         }
@@ -905,6 +908,7 @@ class LoanController extends Controller
             // Take the loan back out of Stock A / B / BB
             $loan->reverseStock();
 
+            $loan->update(['closed' => 1]);
             $loan->delete();
             DB::commit();
             return response()->json(['success' => true, 'message' => 'Payment deleted successfully.']);
@@ -953,8 +957,11 @@ class LoanController extends Controller
             $capital        = $v['capital'];
             $processing_fee = $v['processing_fee'] ?? 0;
 
-            // Store old capital before update to calculate diff
-            $old_capital = $loan->capital;
+            // Store old values before update to calculate diff
+            $old_capital     = $loan->capital;
+            $old_loan_amount = (float) $loan->loan_amount;
+            $old_payment     = (float) $loan->payment;
+            $old_balance     = (float) $loan->balance;
 
             $pym = PaymentMethod::where('id', $loan->payment_method_id)->first();
             if (!$pym) {
@@ -974,8 +981,9 @@ class LoanController extends Controller
                     'interest_rate'  => $interest_rate,
                     'installment'    => $installment,
                     'capital'        => $capital,
-                    'balance'        => $loan_amount,
-                    'payment'        => $loan_amount,
+                    // keep what was already paid: only the change in loan amount moves Balance
+                    'balance'        => $old_balance + ($loan_amount - $old_loan_amount),
+                    'payment'        => $old_payment + ($loan_amount - $old_loan_amount),
                     'processing_fee' => $processing_fee,
                     'year_month'     => $newStartDate,
                 ]);
@@ -1061,6 +1069,38 @@ class LoanController extends Controller
                 $firstSchedule = PaymentSchedule::where('loan_code', $loan_code)
                     ->orderBy('due_date')->first();
                 $loan->update(['next_due_date' => $firstSchedule?->due_date]);
+            }
+
+            // Move Stock A / B / BB by the change in loan amount (same as when the loan was created)
+            $loan->refresh();
+            $stockCompany = Company::lockForUpdate()->find($loan->company_id);
+            if ($stockCompany) {
+                $stockChanges = $loan->interest_group == 'SKIM A'
+                    ? ['a' => (float) $loan->loan_amount - $old_loan_amount]
+                    : ['b' => (float) $loan->loan_amount - $old_loan_amount,
+                       'bb' => (float) $loan->payment - $old_payment];
+                $stockColumns = ['a' => 'stocka', 'b' => 'stockb', 'bb' => 'stockbb'];
+
+                foreach ($stockChanges as $type => $change) {
+                    $change = round($change, 2);
+                    if (abs($change) < 0.005) continue;
+
+                    $col    = $stockColumns[$type];
+                    $before = (float) $stockCompany->{$col};
+                    $after  = round($before + $change, 2);
+                    $loan->stock_logs()->create([
+                        'company_id'  => $stockCompany->id,
+                        'loan_id'     => $loan->id,
+                        'type'        => 'update',
+                        'stock_type'  => $type,
+                        'description' => 'Loan Updated',
+                        'prev_amount' => $before,
+                        'amount'      => $change,
+                        'total'       => $after,
+                    ]);
+                    $stockCompany->{$col} = $after;
+                }
+                $stockCompany->save();
             }
 
             // Save payment_method_logs entries to reflect the capital change

@@ -189,7 +189,8 @@ class PaymentController extends Controller
                 ->join('customers', 'customers.id', '=', 'payment_schedules.customer_id')
                 ->join('companies', 'companies.id', '=', 'payment_schedules.company_id')
                 ->join('branches', 'branches.id', '=', 'companies.branch_id')
-                ->join('loans', 'loans.loan_code', '=', 'payment_schedules.loan_code');
+                ->join('loans', 'loans.loan_code', '=', 'payment_schedules.loan_code')
+                ->whereNull('loans.deleted_at');
 
             switch (Auth::user()->role_id) {
                 case 1:
@@ -362,7 +363,7 @@ class PaymentController extends Controller
                 'description'       => 'Payment Created',
                 'prev_amount'       => $pymt_before,
                 'amount'            => ($late_paid_amount + $interest_paid_amount + $payment_amount - $top_up_capital),
-                'payment_method_id' => $loan->payment_method_id,
+                'payment_method_id' => $pymt->id,
                 'total'             => $pymt_after,
             ]);
 
@@ -934,7 +935,7 @@ class PaymentController extends Controller
                     'type'=> 'payment',
                     'description'=>'Payment Deleted',
                     'prev_amount'=> $pymt_before,
-                    'payment_method_id'=>$loan->payment_method_id,
+                    'payment_method_id'=>$pymt->id,
                     'amount' => $pymt_total,
                     'total' => $pymt_after
                 ]);

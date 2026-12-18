@@ -144,7 +144,7 @@ class PaymentMethodController extends Controller
             }
 
             if(Auth::user()->role_id > 1){
-                if($c->branch_id != Auth::user()->branch_id && $c->company_id != Auth::user()->company_id){
+                if($c->branch_id != Auth::user()->branch_id && $c->id != Auth::user()->company_id){
                     throw new Exception('Access denied.');
                 }
             }
@@ -213,7 +213,7 @@ class PaymentMethodController extends Controller
                 throw new Exception('Invalid company.');
             }
 
-            if($c->branch_id != Auth::user()->branch_id && $c->company_id != Auth::user()->company_id){
+            if($c->branch_id != Auth::user()->branch_id && $c->id != Auth::user()->company_id){
                 throw new Exception('Access denied.');
             }
 
@@ -411,6 +411,10 @@ class PaymentMethodController extends Controller
                 && $paymentMethod->company_id != Auth::user()->company_id
                 && $paymentMethod->branch_id != Auth::user()->branch_id)) {
                 return response()->json(['success' => false, 'message' => 'Access denied.']);
+            }
+
+            if (abs((float) $paymentMethod->amount) >= 0.01) {
+                return response()->json(['success' => false, 'message' => 'This payment method still has RM ' . number_format($paymentMethod->amount, 2) . '. Move the balance out before deleting it.']);
             }
 
             $paymentMethod->delete();

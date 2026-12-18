@@ -25,6 +25,7 @@ class RolloverSkimASchedule extends Command
         $this->info("Running SKIM A rollover for due_date: {$today->toDateString()}");
 
         $loans = DB::table('loans')
+            ->whereNull('deleted_at')
             ->where('interest_group', 'SKIM A')
             ->where('closed', 0)
             ->whereColumn('paid', '<', 'payment')
@@ -165,6 +166,9 @@ class RolloverSkimASchedule extends Command
             ]);
             $dueFixed++;
         }
+
+        // Deleted loans are closed, so no job touches them again
+        DB::table('loans')->whereNotNull('deleted_at')->where('closed', 0)->update(['closed' => 1]);
 
         // Deleted loans whose Stock A / B / BB was never given back
         $stockFixed = 0;
