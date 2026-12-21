@@ -461,6 +461,10 @@
                             </button>
                         </div>
 
+                        <div class="text-muted small mb-3" id="doc_drop_hint">
+                            <i class="bx bx-mouse me-1"></i> You can also drag files here to upload
+                        </div>
+
                         <!-- Documents Grid -->
                         <div id="documents_grid" class="row g-3">
                             <div class="col-12 text-center text-muted py-5" id="doc_empty_state">
@@ -2100,6 +2104,68 @@
                 alert('Upload error. Please try again.');
             });
         }
+
+        document.head.insertAdjacentHTML('beforeend',
+            '<style>#document.doc-drop-active{outline:3px dashed #0088cc;outline-offset:-6px;background:rgba(0,136,204,0.05);}</style>');
+
+        // ── Drag files from the computer straight onto the Document tab ──
+        function uploadDroppedFiles(files) {
+            const hint = document.getElementById('doc_drop_hint');
+            const oldHint = hint.innerHTML;
+            const formData = new FormData();
+            formData.append('_token', CSRF);
+            for (const f of files) {
+                formData.append('files[]', f);
+            }
+            formData.append('remark', '');
+
+            hint.innerHTML = '<i class="bx bx-loader-alt bx-spin me-1"></i> Uploading ' + files.length + ' file(s)...';
+
+            fetch(DOCS_UPLOAD, { method: 'POST', body: formData, headers: { 'Accept': 'application/json' } })
+            .then(r => r.json())
+            .then(data => {
+                hint.innerHTML = oldHint;
+                if (data.success) {
+                    docsLoaded = false;
+                    loadDocumentsOnce();
+                } else {
+                    alert(data.message || 'Upload failed.');
+                }
+            })
+            .catch(() => {
+                hint.innerHTML = oldHint;
+                alert('Upload error. Please try again.');
+            });
+        }
+
+        (function () {
+            const zone = document.getElementById('document');
+            if (!zone) return;
+
+            // Stop the browser opening a dropped file instead of uploading it
+            ['dragover', 'drop'].forEach(function (ev) {
+                window.addEventListener(ev, function (e) {
+                    if (e.target && e.target.type === 'file') return; // file boxes keep working
+                    e.preventDefault();
+                });
+            });
+
+            zone.addEventListener('dragover', function (e) {
+                e.preventDefault();
+                zone.classList.add('doc-drop-active');
+            });
+            zone.addEventListener('dragleave', function (e) {
+                if (!zone.contains(e.relatedTarget)) zone.classList.remove('doc-drop-active');
+            });
+            zone.addEventListener('drop', function (e) {
+                e.preventDefault();
+                zone.classList.remove('doc-drop-active');
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (files && files.length) {
+                    uploadDroppedFiles(files);
+                }
+            });
+        })();
 
         function deleteDocument(id, url) {
             if (!confirm('Are you sure you want to delete this document?')) return;
