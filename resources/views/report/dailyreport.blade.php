@@ -235,4 +235,17 @@
         table_daily_reports.ajax.reload();
     });
 </script>
+    <style>
+        /* Frozen header: the table scrolls in its own box, titles stay on top */
+        .report-scroll { max-height: 75vh; overflow: auto; }
+        .report-scroll #table-daily-reports thead th {
+            position: sticky; top: 0; z-index: 2; background: #fff;
+            box-shadow: inset 0 -1px 0 #dee2e6;
+        }
+    </style>
+    <script>
+        $(function () {
+            $('#table-daily-reports').wrap('<div class="report-scroll"></div>');
+        });
+    </script>
 @endsection
