@@ -1314,6 +1314,17 @@ class ReportController extends Controller
             }
         }
 
+        // SKIM A / SKIM B tick boxes (PDF)
+        if ($request->has('groups')) {
+            $groups = array_filter(array_map('trim', explode(',', (string) $request->input('groups'))));
+            $hidden = array_diff(['SKIM A', 'SKIM B'], $groups);
+            if (!empty($hidden)) {
+                $query->where(function ($q) use ($hidden) {
+                    $q->whereNull('loans.interest_group')->orWhereNotIn('loans.interest_group', $hidden);
+                });
+            }
+        }
+
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('customers.customer_name', 'like', "%{$search}%")

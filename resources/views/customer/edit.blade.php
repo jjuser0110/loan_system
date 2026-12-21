@@ -485,7 +485,7 @@
                             <div class="modal-body">
                                 <div class="mb-3">
                                     <label class="form-label">{{ __('table.file') }} <span class="text-danger">*</span></label>
-                                    <input type="file" id="doc_file" class="form-control"
+                                    <input type="file" id="doc_file" class="form-control" multiple
                                         accept=".jpg,.jpeg,.png,.gif,.webp,.pdf">
                                     <small class="text-muted">{{ __('table.allowed') }}: PDF, JPG, PNG, GIF, WEBP — Max 10MB</small>
                                 </div>
@@ -2064,14 +2064,16 @@
 
             const formData = new FormData();
             formData.append('_token', CSRF);
-            formData.append('file', fileInput.files[0]);
+            for (const f of fileInput.files) {
+                formData.append('files[]', f);
+            }
             formData.append('remark', remark);
 
             btn.disabled = true;
             btn.innerHTML = '<i class="bx bx-loader-alt bx-spin me-1"></i> Uploading...';
             document.getElementById('upload_progress').style.display = 'block';
 
-            fetch(DOCS_UPLOAD, { method: 'POST', body: formData })
+            fetch(DOCS_UPLOAD, { method: 'POST', body: formData, headers: { 'Accept': 'application/json' } })
             .then(r => r.json())
             .then(data => {
 

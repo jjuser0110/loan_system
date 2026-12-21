@@ -19,6 +19,8 @@ class LoanController extends Controller
 {
     public function index(Request $request)
     {
+        Company::syncStockFromLoans();
+
         $companyQuery = Company::query();
 
         switch (Auth::user()->role_id) {

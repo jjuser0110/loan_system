@@ -20,6 +20,7 @@ class DailyReportAutoSave extends Command
         $today = Carbon::now();
         $yesterday = Carbon::yesterday();
 
+        Company::syncStockFromLoans();
         $companies = Company::all();
 
         foreach ($companies as $company) {

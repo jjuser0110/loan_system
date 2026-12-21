@@ -43,6 +43,8 @@ class CompanyController extends Controller
             $length = $request->input('length', 10);
             $orderByColumn = $request->input('columns')[$request->input('order.0.column')]['data'];
             $orderByDirection = $request->input('order.0.dir');
+            Company::syncStockFromLoans();
+
             $query = Company::query()->withSum('payment_methods as total_amount', 'amount')->with('branch:id,branch_name,branch_code');
             switch (Auth::user()->role_id) {
                 case 1:

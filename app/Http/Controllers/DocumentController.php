@@ -35,31 +35,38 @@ class DocumentController extends Controller
     {
         abort_unless($this->accessToCustomer($customer), 403);
         $request->validate([
-            'file'   => 'required|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-            'remark' => 'nullable|string|max:500',
+            'file'    => 'required_without:files|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
+            'files'   => 'required_without:file|array|max:20',
+            'files.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
+            'remark'  => 'nullable|string|max:500',
         ]);
 
-        $file      = $request->file('file');
-        $ext       = $file->extension();
-        $randomCode = Str::upper(Str::random(12));
-        $filename  = $customer->customer_code . $randomCode . '.' . $ext;
+        // one file (old way) or several files at once
+        $files = $request->file('files') ?: [$request->file('file')];
 
-        $stored = $file->storeAs(
-            "customers/{$customer->customer_code}/document",
-            $filename,
-            'public'
-        );
+        foreach ($files as $file) {
+            $ext        = $file->extension();
+            $randomCode = Str::upper(Str::random(12));
+            $filename   = $customer->customer_code . $randomCode . '.' . $ext;
 
-        Document::create([
-            'customer_id' => $customer->id,
-            'file_name'   => $file->getClientOriginalName(),
-            'file_path'   => $stored,
-            'file_type'   => $file->getMimeType(),
-            'remark'      => $request->remark,
-            'uploaded_by' => Auth::id(),
-        ]);
+            $stored = $file->storeAs(
+                "customers/{$customer->customer_code}/document",
+                $filename,
+                'public'
+            );
 
-        return response()->json(['success' => true, 'message' => 'Document uploaded successfully.']);
+            Document::create([
+                'customer_id' => $customer->id,
+                'file_name'   => $file->getClientOriginalName(),
+                'file_path'   => $stored,
+                'file_type'   => $file->getMimeType(),
+                'remark'      => $request->remark,
+                'uploaded_by' => Auth::id(),
+            ]);
+        }
+
+        $count = count($files);
+        return response()->json(['success' => true, 'message' => $count > 1 ? "{$count} documents uploaded successfully." : 'Document uploaded successfully.']);
     }
 
     public function download(Customer $customer, Document $doc)

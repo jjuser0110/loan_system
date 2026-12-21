@@ -17,6 +17,8 @@ class DashboardController extends Controller
 
     public function index(Request $request)
     {
+        Company::syncStockFromLoans();
+
         $query = Company::query();
         switch(Auth::user()->role_id){
             case 1:

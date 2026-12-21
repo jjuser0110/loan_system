@@ -59,6 +59,19 @@
             </div>
         </div>
     </div>
+    <div class="col-md-2">
+        <label>{{ __('table.interest_group') }}</label>
+        <div>
+            <div class="form-check">
+                <input class="form-check-input group-check" type="checkbox" value="SKIM A" id="group_skim_a" checked>
+                <label class="form-check-label" for="group_skim_a">SKIM A</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input group-check" type="checkbox" value="SKIM B" id="group_skim_b" checked>
+                <label class="form-check-label" for="group_skim_b">SKIM B</label>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="row mb-3">
@@ -143,6 +156,10 @@
         return $('.status-check:checked').map(function () { return this.value; }).get();
     }
 
+    function selectedGroups() {
+        return $('.group-check:checked').map(function () { return this.value; }).get();
+    }
+
     function currentFilters() {
         return {
             from_date:      $('#filter_from_date').val(),
@@ -150,6 +167,7 @@
             company_id:     $('#filter_company').val(),
             interest_group: $('#filter_interest_group').val(),
             status:         selectedStatuses().join(','),
+            groups:         selectedGroups().join(','),
             search:         $('#filter_search').val(),
         };
     }
@@ -161,7 +179,12 @@
 
     $.fn.dataTable.ext.search.push(function (settings, data, dataIndex, rowData) {
         if (settings.nTable.id !== 'table-loan-list') return true;
-        return selectedStatuses().includes(rowData.status);
+        if (!selectedStatuses().includes(rowData.status)) return false;
+        // SKIM A / SKIM B tick boxes (other groups always shown)
+        if (['SKIM A', 'SKIM B'].includes(rowData.interest_group)) {
+            return selectedGroups().includes(rowData.interest_group);
+        }
+        return true;
     });
 
     const sumKeys = [
@@ -276,6 +299,11 @@
         $('#btn-print').attr('href', buildPrintUrl());
     });
 
+    $('.group-check').on('change', function () {
+        table_loan_list.draw();
+        $('#btn-print').attr('href', buildPrintUrl());
+    });
+
     $('.status-check').on('change', function () {
         const allChecked = $('.status-check:checked').length === $('.status-check').length;
         $('#status_all').prop('checked', allChecked);
@@ -283,4 +311,16 @@
         $('#btn-print').attr('href', buildPrintUrl());
     });
 </script>
+    <style>
+        .loanlist-scroll { max-height: 75vh; overflow: auto; }
+        .loanlist-scroll #table-loan-list thead th {
+            position: sticky; top: 0; z-index: 2; background: #fff;
+            box-shadow: inset 0 -1px 0 #dee2e6;
+        }
+    </style>
+    <script>
+        $(function () {
+            $('#table-loan-list').wrap('<div class="loanlist-scroll"></div>');
+        });
+    </script>
 @endsection
