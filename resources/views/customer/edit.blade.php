@@ -163,7 +163,7 @@
                                     <div class="card-body">
                                         <div class="thumb-info mb-3">
                                             @if(isset($customer) && $customer->profile_image)
-                                                <img id="previewImage" src="{{ asset('storage/'.$customer->profile_image) }}" class="rounded img-fluid" alt="Profile Image">
+                                                <img id="previewImage" src="{{ asset('storage/'.$customer->profile_image) }}" class="rounded img-fluid" alt="Profile Image" style="cursor:zoom-in" title="Click to view" onclick="openFileViewer(this.src, @js($customer->customer_name), this.src)">
                                             @else
                                                 <img id="previewImage" src="{{ asset('porto-assets/img/!logged-user.jpg') }}" class="rounded img-fluid" alt="Profile Image">
                                             @endif
@@ -225,7 +225,8 @@
 
                                         @if($customer->nric_path)
                                             <div class="mt-1">
-                                                <a href="{{ asset('storage/' . $customer->nric_path) }}" class="text-primary">
+                                                <a href="{{ asset('storage/' . $customer->nric_path) }}" class="text-primary"
+                                                    onclick="event.preventDefault(); openFileViewer(this.href, 'IC - ' + @js($customer->customer_name), this.href)">
                                                     <i class="fas fa-eye"></i> {{ __('table.view_ic') }}
                                                 </a>
                                             </div>
@@ -553,6 +554,35 @@
                     </div>
                 </div>
                 
+                <!-- ===== FILE VIEWER (IC / PDF) ===== -->
+                <div class="modal fade" id="fileViewer" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                        <div class="modal-content bg-dark">
+                            <div class="modal-header border-0">
+                                <span class="text-white fw-semibold text-truncate" id="fv_title"></span>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-2">
+                                <div id="fv_img_box" style="height:75vh; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:grab;">
+                                    <img id="fv_img" src="" alt="" draggable="false"
+                                        style="max-width:100%; max-height:100%; object-fit:contain; transition:transform 0.1s ease; user-select:none;">
+                                </div>
+                                <iframe id="fv_pdf" src="" style="width:100%; height:78vh; border:0; display:none; background:#fff;"></iframe>
+                            </div>
+                            <div class="modal-footer border-0 justify-content-center">
+                                <div id="fv_zoom_btns" class="btn-group me-3">
+                                    <button type="button" class="btn btn-sm btn-outline-light" onclick="fvZoom(-0.25)"><i class="bx bx-zoom-out"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-light" onclick="fvReset()" id="fv_pct">100%</button>
+                                    <button type="button" class="btn btn-sm btn-outline-light" onclick="fvZoom(0.25)"><i class="bx bx-zoom-in"></i></button>
+                                </div>
+                                <a id="fv_download" href="#" class="btn btn-sm btn-outline-light" download>
+                                    <i class="bx bx-download me-1"></i> {{ __('table.download') }}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- REFERENCE TAB -->
                 <div id="reference" class="tab-pane">
                     <div class="col-lg-12 mb-3">
@@ -2033,10 +2063,10 @@
                                         onclick="openLightbox(${doc.id})">
                                         <i class="bx bx-show"></i>
                                 </button>`
-                                : `<a href="${doc.url}" target="_blank"
-                                        class="btn btn-xs btn-outline-secondary">
+                                : `<button class="btn btn-xs btn-outline-secondary"
+                                        onclick="openFileViewer('${doc.url}', ${JSON.stringify(doc.file_name).replace(/"/g, '&quot;')}, '${doc.download_url}')">
                                         <i class="bx bx-show"></i>
-                                </a>`
+                                </button>`
                             }
 
                             <a href="${doc.download_url}"
@@ -2744,5 +2774,72 @@
                 }
             });
         });
+
+        // ── File viewer: IC photo / IC file / PDF documents on this page ──
+        let fvScale = 1, fvX = 0, fvY = 0, fvDragging = false, fvStartX = 0, fvStartY = 0;
+
+        function fvApply() {
+            document.getElementById('fv_img').style.transform = `translate(${fvX}px, ${fvY}px) scale(${fvScale})`;
+            document.getElementById('fv_pct').textContent = Math.round(fvScale * 100) + '%';
+        }
+        function fvZoom(step) {
+            fvScale = Math.min(Math.max(fvScale + step, 0.5), 6);
+            if (fvScale <= 1) { fvX = 0; fvY = 0; }
+            fvApply();
+        }
+        function fvReset() { fvScale = 1; fvX = 0; fvY = 0; fvApply(); }
+
+        function openFileViewer(url, title, downloadUrl) {
+            const isPdf = /\.pdf(\?|$)/i.test(url);
+            document.getElementById('fv_title').textContent = title || '';
+            document.getElementById('fv_download').href = downloadUrl || url;
+
+            const imgBox = document.getElementById('fv_img_box');
+            const pdf    = document.getElementById('fv_pdf');
+            if (isPdf) {
+                imgBox.style.display = 'none';
+                document.getElementById('fv_zoom_btns').style.display = 'none'; // PDF has its own zoom bar
+                pdf.style.display = 'block';
+                pdf.src = url;
+            } else {
+                pdf.style.display = 'none';
+                pdf.src = '';
+                imgBox.style.display = 'flex';
+                document.getElementById('fv_zoom_btns').style.display = '';
+                document.getElementById('fv_img').src = url;
+                fvReset();
+            }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('fileViewer')).show();
+        }
+
+        (function () {
+            const box = document.getElementById('fv_img_box');
+            if (!box) return;
+            box.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                fvZoom(e.deltaY < 0 ? 0.2 : -0.2);
+            }, { passive: false });
+            box.addEventListener('dblclick', function () { fvScale > 1 ? fvReset() : fvZoom(1); });
+            box.addEventListener('mousedown', function (e) {
+                fvDragging = true;
+                fvStartX = e.clientX - fvX;
+                fvStartY = e.clientY - fvY;
+                box.style.cursor = 'grabbing';
+                e.preventDefault();
+            });
+            document.addEventListener('mousemove', function (e) {
+                if (!fvDragging) return;
+                fvX = e.clientX - fvStartX;
+                fvY = e.clientY - fvStartY;
+                fvApply();
+            });
+            document.addEventListener('mouseup', function () {
+                fvDragging = false;
+                box.style.cursor = 'grab';
+            });
+            document.getElementById('fileViewer').addEventListener('hidden.bs.modal', function () {
+                document.getElementById('fv_pdf').src = '';
+            });
+        })();
     </script>
 @endsection
