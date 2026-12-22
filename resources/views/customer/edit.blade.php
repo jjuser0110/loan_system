@@ -556,20 +556,25 @@
                 
                 <!-- ===== FILE VIEWER (IC / PDF) ===== -->
                 <div class="modal fade" id="fileViewer" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                    <div class="modal-dialog modal-xl modal-dialog-centered" id="fv_dialog">
                         <div class="modal-content bg-dark">
                             <div class="modal-header border-0">
                                 <span class="text-white fw-semibold text-truncate" id="fv_title"></span>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                <div class="ms-auto d-flex align-items-center gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-light" onclick="fvToggleFull()" title="Full screen">
+                                        <i class="bx bx-fullscreen" id="fv_full_icon"></i>
+                                    </button>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
                             </div>
                             <div class="modal-body p-2">
-                                <div id="fv_img_box" style="height:75vh; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:grab;">
+                                <div id="fv_img_box" class="fv-area" style=" overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:grab;">
                                     <img id="fv_img" src="" alt="" draggable="false"
                                         style="max-width:100%; max-height:100%; object-fit:contain; transition:transform 0.1s ease; user-select:none;">
                                 </div>
-                                <iframe id="fv_pdf" src="" style="width:100%; height:78vh; border:0; display:none; background:#fff;"></iframe>
+                                <iframe id="fv_pdf" class="fv-area" src="" style="width:100%; border:0; display:none; background:#fff;"></iframe>
                             </div>
-                            <div class="modal-footer border-0 justify-content-center">
+                            <div class="modal-footer border-0 justify-content-center py-1">
                                 <div id="fv_zoom_btns" class="btn-group me-3">
                                     <button type="button" class="btn btn-sm btn-outline-light" onclick="fvZoom(-0.25)"><i class="bx bx-zoom-out"></i></button>
                                     <button type="button" class="btn btn-sm btn-outline-light" onclick="fvReset()" id="fv_pct">100%</button>
@@ -2789,6 +2794,20 @@
         }
         function fvReset() { fvScale = 1; fvX = 0; fvY = 0; fvApply(); }
 
+        // Normal size <-> full screen
+        document.head.insertAdjacentHTML('beforeend',
+            '<style>#fileViewer .fv-area{height:75vh;} #fileViewer.fv-full .fv-area{height:calc(100vh - 130px);}</style>');
+        function fvToggleFull(force) {
+            const modal  = document.getElementById('fileViewer');
+            const dialog = document.getElementById('fv_dialog');
+            const full   = typeof force === 'boolean' ? force : !modal.classList.contains('fv-full');
+            modal.classList.toggle('fv-full', full);
+            dialog.classList.toggle('modal-fullscreen', full);
+            dialog.classList.toggle('modal-xl', !full);
+            dialog.classList.toggle('modal-dialog-centered', !full);
+            document.getElementById('fv_full_icon').className = full ? 'bx bx-exit-fullscreen' : 'bx bx-fullscreen';
+        }
+
         function openFileViewer(url, title, downloadUrl) {
             const isPdf = /\.pdf(\?|$)/i.test(url);
             document.getElementById('fv_title').textContent = title || '';
@@ -2839,6 +2858,7 @@
             });
             document.getElementById('fileViewer').addEventListener('hidden.bs.modal', function () {
                 document.getElementById('fv_pdf').src = '';
+                fvToggleFull(false);
             });
         })();
     </script>
