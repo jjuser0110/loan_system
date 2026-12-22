@@ -157,6 +157,17 @@
     <div class="col-lg-12 mb-3">
         <section class="card">
             <div class="card-body">
+                {{-- ALL LOANS REMARK --}}
+                <form action="{{ route('loan.remark.store') }}" method="POST" class="mb-3">
+                    @csrf
+                    @method('PUT')
+                    <label for="all_loans_remark">{{ __('table.remark') }}</label>
+                    <textarea class="form-control" id="all_loans_remark" name="remark" rows="3" placeholder="Enter remarks here...">{{ $pageRemark ?? '' }}</textarea>
+                    <div class="text-end mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm">{{ __('table.save') }}</button>
+                    </div>
+                </form>
+
                 <div class="row mb-3 align-items-end">
                     @if(Auth::user()->role_id == 1)
                     <div class="col-md-4">

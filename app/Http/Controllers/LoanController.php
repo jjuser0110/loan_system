@@ -74,7 +74,12 @@ class LoanController extends Controller
         /* =========================
         RETURN VIEW
         ========================= */
+        $pageRemark = \Illuminate\Support\Facades\Schema::hasTable('page_remarks')
+            ? DB::table('page_remarks')->where('scope', $this->allLoansRemarkScope())->value('remark')
+            : null;
+
         return view('loan.index')
+            ->with('pageRemark', $pageRemark)
             ->with('companies', $companies)
             ->with('companyList', $companyList)
             ->with('total_capital', $loans->total_capital ?? 0)
@@ -84,6 +89,29 @@ class LoanController extends Controller
             ->with('total_loan_amount', $loans->total_loan_amount ?? 0)
             ->with('total_balance', $loans->total_balance ?? 0)
             ->with('total_interest', $loans->total_interest ?? 0);
+    }
+
+    /**
+     * The All Loans remark is shared by users who see the same loans:
+     * one for Super Admin, one per company, one per branch.
+     */
+    private function allLoansRemarkScope()
+    {
+        $user = Auth::user();
+        if ($user->role_id == 1) return 'all_loans:all';
+        if ($user->company_id)   return 'all_loans:company:' . $user->company_id;
+        if ($user->branch_id)    return 'all_loans:branch:' . $user->branch_id;
+        return 'all_loans:user:' . $user->id;
+    }
+
+    public function updatePageRemark(Request $request)
+    {
+        DB::table('page_remarks')->updateOrInsert(
+            ['scope' => $this->allLoansRemarkScope()],
+            ['remark' => $request->remark, 'updated_by' => Auth::id(), 'updated_at' => now(), 'created_at' => now()]
+        );
+
+        return redirect()->route('loan.index')->withSuccess('Remark saved successfully');
     }
 
     /**

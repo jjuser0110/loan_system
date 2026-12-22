@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('/loan')->as('loan.')->middleware(['auth'])->group(function() {
     Route::get('/index', 'LoanController@index')->name('index');
+    Route::put('/remark', 'LoanController@updatePageRemark')->name('remark.store');
     Route::get('/load_loan/{customer_code?}', 'LoanController@load_loan')->name('load_loan');
     Route::get('/create/{company_code?}/{customer_code?}', 'LoanController@create')->name('create');
     Route::post('/store', 'LoanController@store')->name('store');
