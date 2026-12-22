@@ -561,8 +561,10 @@
                             <div class="modal-header border-0">
                                 <span class="text-white fw-semibold text-truncate" id="fv_title"></span>
                                 <div class="ms-auto d-flex align-items-center gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-light" onclick="fvToggleFull()" title="Full screen">
-                                        <i class="bx bx-fullscreen" id="fv_full_icon"></i>
+                                    <button type="button" onclick="fvToggleFull()" title="Maximize"
+                                        style="background:none; border:0; padding:0 6px; color:#fff; opacity:.75; font-size:18px; line-height:1;"
+                                        onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.75">
+                                        <i class="bx bx-square" id="fv_full_icon"></i>
                                     </button>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                 </div>
@@ -2805,7 +2807,8 @@
             dialog.classList.toggle('modal-fullscreen', full);
             dialog.classList.toggle('modal-xl', !full);
             dialog.classList.toggle('modal-dialog-centered', !full);
-            document.getElementById('fv_full_icon').className = full ? 'bx bx-exit-fullscreen' : 'bx bx-fullscreen';
+            document.getElementById('fv_full_icon').className = full ? 'bx bx-copy' : 'bx bx-square';
+            document.getElementById('fv_full_icon').parentElement.title = full ? 'Restore' : 'Maximize';
         }
 
         function openFileViewer(url, title, downloadUrl) {
