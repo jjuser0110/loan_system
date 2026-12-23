@@ -485,6 +485,15 @@ class ReportController extends Controller
             if ($orderColIdx === 2) {
                 $query->orderBy(\DB::raw("({$dateExpr})"), $orderDir)
                     ->orderBy('payment_method_logs.id', $orderDir);
+            } elseif ($orderColIdx === 4) {
+                // Collection Type: all SKIM A together, all SKIM B together (loans and payments), then by date
+                $query->orderByRaw("COALESCE(
+                        CASE WHEN payment_method_logs.type = 'payment' THEN payments.collection_type END,
+                        CASE WHEN payment_method_logs.type = 'loan'    THEN loans.interest_group END,
+                        CASE WHEN payment_method_logs.type = 'payment' THEN payment_loans.interest_group END
+                    ) {$orderDir}")
+                    ->orderBy(\DB::raw("({$dateExpr})"), 'asc')
+                    ->orderBy('payment_method_logs.id', 'asc');
             } else {
                 $query->orderBy($orderCol, $orderDir);
             }
@@ -666,7 +675,7 @@ class ReportController extends Controller
                     'customers.id as customer_id',
                     'customers.customer_name',
                     'payments.remark as remark',
-                    'payments.collection_type as collection_type',
+                    \DB::raw("COALESCE(payments.collection_type, loans.interest_group) as collection_type"),
                     \DB::raw("COALESCE(expenses.expense_title, {$lookupTitle}) as expenses_name"),
                     \DB::raw("COALESCE(expenses.expense_description, {$lookupDesc}) as expenses_description"),
                     'payments.top_up as top_up',
@@ -927,6 +936,11 @@ class ReportController extends Controller
             if ($orderColIdx === 2) {
                 $query->orderBy(\DB::raw("({$dateExpr})"), $orderDir)
                       ->orderBy('payment_method_logs.id', $orderDir);
+            } elseif ($orderColIdx === 4) {
+                // Collection Type: all SKIM A together, all SKIM B together, then by date
+                $query->orderByRaw("COALESCE(payments.collection_type, loans.interest_group) {$orderDir}")
+                      ->orderBy(\DB::raw("({$dateExpr})"), 'asc')
+                      ->orderBy('payment_method_logs.id', 'asc');
             } else {
                 $query->orderBy($orderCol, $orderDir);
             }
