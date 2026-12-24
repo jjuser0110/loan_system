@@ -7,7 +7,9 @@
         size: a4 landscape;
         margin: 130px 25px 60px 25px;
     }
-    body { font-family: Arial, sans-serif; font-size: 9px; color: #222; }
+    @font-face { font-family: 'NotoSansSC'; font-weight: normal; src: url("{{ public_path('fonts/NotoSansSC-Regular.ttf') }}") format('truetype'); }
+    @font-face { font-family: 'NotoSansSC'; font-weight: bold; src: url("{{ public_path('fonts/NotoSansSC-Bold.ttf') }}") format('truetype'); }
+    body { font-family: 'NotoSansSC', Arial, sans-serif; font-size: 9px; color: #222; }
     header {
         position: fixed; top: -110px; left: 0; right: 0; height: 100px;
     }

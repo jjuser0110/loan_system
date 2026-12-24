@@ -243,7 +243,20 @@ class LoanController extends Controller
 
             $query = Loan::query();
 
-            if ($request->hide_fully_paid == 1) {
+            if ($request->filled('statuses')) {
+                // All Loans: Active / Overdue / Bad Debt / Fully Paid tick boxes
+                $statuses = array_filter(array_map('trim', explode(',', $request->statuses)));
+                if (in_array('Fully Paid', $statuses)) {
+                    $query->withTrashed(); // deleted loans show with Fully Paid, as before
+                }
+                $query->where(function ($q) use ($statuses) {
+                    $q->whereIn('loans.status', $statuses ?: ['__none__'])
+                      ->orWhereNotNull('loans.deleted_at');
+                    if (in_array('Active', $statuses)) {
+                        $q->orWhereNull('loans.status');
+                    }
+                });
+            } elseif ($request->hide_fully_paid == 1) {
                 $query->where('loans.status', '!=', 'Fully Paid');
             } else {
                 $query->withTrashed();

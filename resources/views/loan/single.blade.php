@@ -2165,6 +2165,7 @@ async function exportPaymentPdf() {
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+        if (window.pdfUseChinese) pdfUseChinese(doc);
 
         const customer = data[0].customer_name ?? '';
         doc.setFontSize(14);
@@ -2177,6 +2178,7 @@ async function exportPaymentPdf() {
             head: [PAYMENT_EXPORT_HEADERS],
             body: rows,
             foot: [totals],
+            showFoot: 'lastPage',
             startY: 75,
             theme: 'grid',
             styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' },
@@ -2253,6 +2255,7 @@ if (document.getElementById('add-pay-date')) {
         }
     });
 }
+    $(function () { if (window.pdfPreloadChinese) pdfPreloadChinese(); });
 </script>
 
 @endsection

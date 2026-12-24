@@ -433,6 +433,7 @@
 
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                if (window.pdfUseChinese) pdfUseChinese(doc);
 
                 doc.setFontSize(14);
                 doc.setFont('helvetica', 'bold');
@@ -478,6 +479,7 @@
                     head: [[ 'No', 'Code', 'Title', 'Description', 'Date', 'Company', 'Bank', 'Amount' ]],
                     body: tableRows,
                     foot: [[ '', '', '', '', '', '', 'Total', totalAmount.toFixed(2) ]],
+                    showFoot: 'lastPage',
                     theme: 'grid',
                     didParseCell: function(data) {
                         if (data.section === 'body' && data.column.index === 7) {
@@ -732,5 +734,6 @@
             }
         });
     }
+    $(function () { if (window.pdfPreloadChinese) pdfPreloadChinese(); });
 </script>
 @endsection

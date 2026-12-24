@@ -457,6 +457,28 @@ class ReportController extends Controller
                 $query->whereRaw("({$dateExpr}) <= ?", [$toDate]);
             }
 
+            // Search box (customer, codes, titles, remarks, collection type)
+            $searchText = trim((string) $request->input('search.value'));
+            if ($searchText !== '') {
+                $like = '%' . $searchText . '%';
+                $query->where(function ($q) use ($like) {
+                    $q->where('customers.customer_name', 'like', $like)
+                      ->orWhere('customers.customer_code', 'like', $like)
+                      ->orWhere('customers.nric_number', 'like', $like)
+                      ->orWhere('payment_method_logs.description', 'like', $like)
+                      ->orWhere('payments.payment_code', 'like', $like)
+                      ->orWhere('payments.remark', 'like', $like)
+                      ->orWhere('payments.collection_type', 'like', $like)
+                      ->orWhere('loans.loan_code', 'like', $like)
+                      ->orWhere('loans.interest_group', 'like', $like)
+                      ->orWhere('expenses.expense_code', 'like', $like)
+                      ->orWhere('expenses.expense_title', 'like', $like)
+                      ->orWhere('expenses.expense_description', 'like', $like)
+                      ->orWhere('payment_loans.loan_code', 'like', $like)
+                      ->orWhere('payment_loans.interest_group', 'like', $like);
+                });
+            }
+
             $total = $query->count();
 
             $columnMap = [
@@ -907,6 +929,26 @@ class ReportController extends Controller
                 $query->whereRaw("({$dateExpr}) <= ?", [$toDate]);
             }
 
+            // Search box (customer, codes, titles, remarks, collection type)
+            $searchText = trim((string) $request->input('search.value'));
+            if ($searchText !== '') {
+                $like = '%' . $searchText . '%';
+                $query->where(function ($q) use ($like) {
+                    $q->where('customers.customer_name', 'like', $like)
+                      ->orWhere('customers.customer_code', 'like', $like)
+                      ->orWhere('customers.nric_number', 'like', $like)
+                      ->orWhere('payment_method_logs.description', 'like', $like)
+                      ->orWhere('payments.payment_code', 'like', $like)
+                      ->orWhere('payments.remark', 'like', $like)
+                      ->orWhere('payments.collection_type', 'like', $like)
+                      ->orWhere('loans.loan_code', 'like', $like)
+                      ->orWhere('loans.interest_group', 'like', $like)
+                      ->orWhere('expenses.expense_code', 'like', $like)
+                      ->orWhere('expenses.expense_title', 'like', $like)
+                      ->orWhere('expenses.expense_description', 'like', $like);
+                });
+            }
+
             $total = $query->count();
 
             $columnMap = [
@@ -1250,7 +1292,18 @@ class ReportController extends Controller
 
         $grandTotals = $this->calculateTotals($data);
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('report.loanlist_pdf', [
+        // Chinese font for the PDF: needs a writable font folder, and only the letters used are embedded
+        $fontDir = storage_path('fonts');
+        if (!is_dir($fontDir)) {
+            @mkdir($fontDir, 0775, true);
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOption([
+            'isFontSubsettingEnabled' => true,
+            'fontDir'   => $fontDir,
+            'fontCache' => $fontDir,
+            'chroot'    => [base_path()],
+        ])->loadView('report.loanlist_pdf', [
             'grouped'      => $grouped,
             'grandTotals'  => $grandTotals,
             'company'      => $company,

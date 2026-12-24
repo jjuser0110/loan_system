@@ -65,6 +65,54 @@
 <script src="{{ asset('porto-assets/js/examples/examples.datatables.tabletools.js') }}"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+    // Chinese text in PDFs: loads a Chinese font (Noto Sans SC) and uses it instead of Helvetica.
+    (function () {
+        const FONT = 'NotoSansSC';
+        let fontData = null;
+
+        function toBase64(buf) {
+            const bytes = new Uint8Array(buf);
+            let s = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            return btoa(s);
+        }
+
+        // Start loading the font in the background (pages with a PDF button call this)
+        window.pdfPreloadChinese = function () {
+            if (!window._pdfFontPromise) {
+                window._pdfFontPromise = Promise.all([
+                    fetch("{{ asset('fonts/NotoSansSC-Regular.ttf') }}").then(r => r.arrayBuffer()),
+                    fetch("{{ asset('fonts/NotoSansSC-Bold.ttf') }}").then(r => r.arrayBuffer())
+                ]).then(([regular, bold]) => {
+                    fontData = { regular: toBase64(regular), bold: toBase64(bold) };
+                }).catch(() => {});
+            }
+            return window._pdfFontPromise;
+        };
+
+        // Call right after "new jsPDF(...)": Helvetica text is drawn with the Chinese font
+        window.pdfUseChinese = function (doc) {
+            if (!fontData) return false;
+            doc.addFileToVFS('NotoSansSC-Regular.ttf', fontData.regular);
+            doc.addFont('NotoSansSC-Regular.ttf', FONT, 'normal');
+            doc.addFileToVFS('NotoSansSC-Bold.ttf', fontData.bold);
+            doc.addFont('NotoSansSC-Bold.ttf', FONT, 'bold');
+            const originalSetFont = doc.setFont.bind(doc);
+            doc.setFont = function (name, style, weight) {
+                if (!name || /^(helvetica|times|courier)$/i.test(name)) {
+                    name = FONT;
+                    style = /bold/i.test(style || '') ? 'bold' : 'normal';
+                }
+                return originalSetFont(name, style, weight);
+            };
+            doc.setFont(FONT, 'normal');
+            return true;
+        };
+    })();
+</script>
 
 @yield('scripts')
 <script>

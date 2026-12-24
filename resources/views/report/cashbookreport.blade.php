@@ -92,10 +92,10 @@ $(document).ready(function () {
         serverSide:   true,
         fixedHeader:  false,
         stateSave:    true,
-        searching:    false,
+        searching:    true,
         deferLoading: 0,
         lengthMenu: [[100, 500, 1000, 100000000], [100, 500, 1000, 'All']],
-        dom:          'lrtip',
+        dom:          'lfrtip',
         ajax: {
             url:  "{{ route('report.load_cash_book_reports') }}",
             type: "GET",
@@ -346,6 +346,7 @@ $(document).ready(function () {
 
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                    if (window.pdfUseChinese) pdfUseChinese(doc);
                     const PW  = doc.internal.pageSize.width;
                     const PH  = doc.internal.pageSize.height;
                     const ML  = 10;
@@ -509,5 +510,6 @@ $(document).ready(function () {
         $(function () {
             $('#table-cash-book-reports').wrap('<div class="report-scroll"></div>');
         });
-    </script>
+        $(function () { if (window.pdfPreloadChinese) pdfPreloadChinese(); });
+</script>
 @endsection

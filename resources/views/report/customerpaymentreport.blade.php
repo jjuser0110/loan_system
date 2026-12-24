@@ -346,6 +346,7 @@
 
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                    if (window.pdfUseChinese) pdfUseChinese(doc);
 
                     // Title
                     doc.setFontSize(14);
@@ -519,5 +520,6 @@
         $(function () {
             $('#table-customer-payment').wrap('<div class="report-scroll"></div>');
         });
-    </script>
+        $(function () { if (window.pdfPreloadChinese) pdfPreloadChinese(); });
+</script>
 @endsection
