@@ -199,11 +199,11 @@
     input[type="search"]::-webkit-search-cancel-button {
         -webkit-appearance: none;
         appearance: none;
-        height: 24px;
-        width: 24px;
+        height: 22px;
+        width: 22px;
         margin-left: 6px;
         border-radius: 50%;
         cursor: pointer;
-        background: #fde2e4 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c82333' stroke-width='2.5' stroke-linecap='round'><path d='M7 7l10 10M17 7L7 17'/></svg>") center / 14px 14px no-repeat;
+        background: #fde2e4 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c82333' stroke-width='2.5' stroke-linecap='round'><path d='M7 7l10 10M17 7L7 17'/></svg>") center / 13px 13px no-repeat;
     }
 </style>
