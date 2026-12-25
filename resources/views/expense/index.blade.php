@@ -535,6 +535,14 @@
         $('#create-expense-type-value').val('');
         $('#create-payment-method-id').prop('disabled', true)
             .html('<option>{{ __("table.please_insert_loan_code_first") }}</option>');
+
+        // Company: pick the first company by default and load its payment methods
+        const firstCompany = $('#create-expense-company option').eq(1).val();
+        if (firstCompany) {
+            $('#create-expense-company').val(firstCompany);
+            setupPaymentMethod(firstCompany);
+        }
+
         $('#modal-create-expenses').modal('show');
     }
 
