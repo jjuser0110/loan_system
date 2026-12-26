@@ -60,13 +60,14 @@
                                 <th>{{ __('table.top_up_capital') }}</th>
                                 <th>{{ __('table.new_loan_capital') }}</th>
                                 <th>{{ __('table.expenses') }}</th>
+                                <th>{{ __('table.non_expense') }}</th>
                                 <th>{{ __('table.account_total') }}</th>
                             </tr>
                         </thead>
                         <tfoot>
                             <tr>
                                 <th colspan="6" class="text-right">Total</th>
-                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                             </tr>
                         </tfoot>
                         <tbody></tbody>
@@ -234,6 +235,14 @@ $(document).ready(function () {
                 }
             },
             {
+                data: "non_expenses", name: "non_expenses", width: "80px",
+                render: function (data) {
+                    let v = parseFloat(data || 0);
+                    if (!v) return '-';
+                    return '<span style="color:' + (v < 0 ? 'red' : 'green') + '">' + v.toFixed(2) + '</span>';
+                }
+            },
+            {
                 data: "account_total_amount", name: "account_total_amount", width: "80px",
                 render: function (data) {
                     let v = parseFloat(data || 0);
@@ -255,7 +264,7 @@ $(document).ready(function () {
             // Balance just before the selected date range (worked out on the server)
             let openingBalance = parseFloat(window.cashBookOpeningBalance || 0);
 
-            let totLP = 0, totDC = 0, totIP = 0, totCP = 0, totTUC = 0, totNCL = 0, totEXP = 0, lastAT = 0;
+            let totLP = 0, totDC = 0, totIP = 0, totCP = 0, totTUC = 0, totNCL = 0, totEXP = 0, totNEX = 0, lastAT = 0;
 
             allRows.each(function (r) {
                 totLP  += parseFloat(r.late_paid        || 0);
@@ -265,6 +274,7 @@ $(document).ready(function () {
                 totTUC -= parseFloat(r.top_up_capital   || 0);
                 totNCL += parseFloat(r.new_capital_loan      || 0);
                 totEXP += parseFloat(r.expenses         || 0);
+                totNEX += parseFloat(r.non_expenses     || 0);
             });
 
             if (allRows.length > 0) {
@@ -292,7 +302,8 @@ $(document).ready(function () {
             $(api.column(12).footer()).html(colorValue(totTUC));
             $(api.column(13).footer()).html(colorValue(totNCL));
             $(api.column(14).footer()).html(colorValue(totEXP));
-            $(api.column(15).footer()).html(colorValue(lastAT));
+            $(api.column(15).footer()).html(colorValue(totNEX));
+            $(api.column(16).footer()).html(colorValue(lastAT));
         },
     });
 
@@ -351,7 +362,7 @@ $(document).ready(function () {
                     const PH  = doc.internal.pageSize.height;
                     const ML  = 10;
 
-                    const CW = [8, 25, 18, 25, 20, 20, 16, 16, 18, 20, 18, 18, 18, 22];
+                    const CW = [8, 25, 16, 25, 20, 20, 14, 14, 16, 18, 16, 16, 16, 16, 20];
                     let CL = [], cx = ML;
                     CW.forEach(function (w) { CL.push(cx); cx += w; });
                     const TW = CW.reduce(function (a, b) { return a + b; }, 0);
@@ -382,7 +393,7 @@ $(document).ready(function () {
                     doc.setDrawColor(180, 210, 180); doc.rect(ML, obY, TW, 6, 'S');
                     doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 140, 0);
                     doc.text('Opening Balance', ML + 2, obY + 4);
-                    doc.text(ob.toFixed(2), CL[13] + CW[13] - 2, obY + 4, { align: 'right' });
+                    doc.text(ob.toFixed(2), CL[14] + CW[14] - 2, obY + 4, { align: 'right' });
                     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal');
 
                     let bodyRows = rows.map(function (row, i) {
@@ -393,6 +404,7 @@ $(document).ready(function () {
                         let tuc = parseFloat(row.top_up_capital       || 0);
                         let ltu = parseFloat(row.loan_top_up          || 0);
                         let exp = parseFloat(row.expenses             || 0);
+                        let nex = parseFloat(row.non_expenses         || 0);
                         let at  = parseFloat(row.account_total_amount || 0);
                         let d   = row.date ? row.date.substring(0, 10) : '';
                         return [
@@ -409,6 +421,7 @@ $(document).ready(function () {
                             tuc !== 0 ? tuc.toFixed(2) : '-',
                             ltu !== 0 ? ltu.toFixed(2) : '-',
                             exp !== 0 ? exp.toFixed(2) : '-',
+                            nex !== 0 ? nex.toFixed(2) : '-',
                             at.toFixed(2),
                         ];
                     });
@@ -420,12 +433,13 @@ $(document).ready(function () {
                     let totTUC = rows.reduce(function (s, r) { return s + parseFloat(r.top_up_capital   || 0); }, 0);
                     let totLTU = rows.reduce(function (s, r) { return s + parseFloat(r.loan_top_up      || 0); }, 0);
                     let totEXP = rows.reduce(function (s, r) { return s + parseFloat(r.expenses         || 0); }, 0);
+                    let totNEX = rows.reduce(function (s, r) { return s + parseFloat(r.non_expenses     || 0); }, 0);
                     let totAT  = parseFloat(rows[rows.length - 1].account_total_amount || 0);
 
                     doc.autoTable({
                         startY: 34,
                         margin: { left: ML, right: ML },
-                        head: [['No', 'Description', 'Date', 'Customer Name', 'Expenses Name', 'Expenses Desc', 'Late Paid', 'Discount', 'Interest Paid', 'Customer Payment', 'Top Up Capital', 'Loan Top Up', 'Expenses', 'Account Total']],
+                        head: [['No', 'Description', 'Date', 'Customer Name', 'Expenses Name', 'Expenses Desc', 'Late Paid', 'Discount', 'Interest Paid', 'Customer Payment', 'Top Up Capital', 'Loan Top Up', 'Expenses', 'Non-Expense', 'Account Total']],
                         body: bodyRows,
                         theme: 'grid',
                         headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: 'bold', fontSize: 7, halign: 'center' },
@@ -445,10 +459,11 @@ $(document).ready(function () {
                             11: { halign: 'right',  cellWidth: CW[11] },
                             12: { halign: 'right',  cellWidth: CW[12] },
                             13: { halign: 'right',  cellWidth: CW[13] },
+                            14: { halign: 'right',  cellWidth: CW[14] },
                         },
                         didParseCell: function (data) {
                             if (data.section !== 'body') return;
-                            if (![6,7,8,9,10,11,12,13].includes(data.column.index)) return;
+                            if (![6,7,8,9,10,11,12,13,14].includes(data.column.index)) return;
                             let v = parseFloat(data.cell.raw);
                             if (isNaN(v)) return;
                             data.cell.styles.textColor = numColor(data.column.index, v);
@@ -472,7 +487,7 @@ $(document).ready(function () {
                     doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 0, 0);
                     doc.text('Total', CL[4] + 2, fy + 4.8);
 
-                    [[6,totLP],[7,totDC],[8,totIP],[9,totCP],[10,totTUC],[11,totLTU],[12,totEXP],[13,totAT]].forEach(function (pair) {
+                    [[6,totLP],[7,totDC],[8,totIP],[9,totCP],[10,totTUC],[11,totLTU],[12,totEXP],[13,totNEX],[14,totAT]].forEach(function (pair) {
                         let c = numColor(pair[0], pair[1]);
                         doc.setTextColor(c[0], c[1], c[2]);
                         doc.text(pair[1].toFixed(2), CL[pair[0]] + CW[pair[0]] - 2, fy + 4.8, { align: 'right' });

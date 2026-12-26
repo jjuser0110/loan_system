@@ -114,6 +114,33 @@ class LoanController extends Controller
         return redirect()->route('loan.index')->withSuccess('Remark saved successfully');
     }
 
+    /** Remark pages under All Loans: 7 full-page remarks, shared like the All Loans remark. */
+    const REMARK_PAGES = 7;
+
+    public function remarkPages($page = 1)
+    {
+        $page = max(1, min(self::REMARK_PAGES, (int) $page));
+        $remark = DB::table('page_remarks')
+            ->where('scope', $this->allLoansRemarkScope() . ':page:' . $page)
+            ->value('remark');
+
+        return view('loan.remarks')
+            ->with('page', $page)
+            ->with('totalPages', self::REMARK_PAGES)
+            ->with('remark', $remark);
+    }
+
+    public function saveRemarkPage(Request $request, $page)
+    {
+        $page = max(1, min(self::REMARK_PAGES, (int) $page));
+        DB::table('page_remarks')->updateOrInsert(
+            ['scope' => $this->allLoansRemarkScope() . ':page:' . $page],
+            ['remark' => $request->remark, 'updated_by' => Auth::id(), 'updated_at' => now(), 'created_at' => now()]
+        );
+
+        return redirect()->route('loan.remarks', $page)->withSuccess('Remark saved successfully');
+    }
+
     /**
      * Loans table scoped to the logged-in user, optionally filtered by loan_code.
      * Shared by the fetch_* totals and the overdue / incoming lists.
@@ -215,7 +242,10 @@ class LoanController extends Controller
 
     public function fetch_paid(Request $request)
     {
-        return $this->loanColumnTotal($request, 'paid', 'total_paid');
+        // Total Paid = paid + interest paid + late paid
+        $total = $this->scopedLoansTable($request)
+            ->sum(\DB::raw('COALESCE(loans.paid,0) + COALESCE(loans.interest_paid,0) + COALESCE(loans.late_paid,0)'));
+        return response()->json(['success'=>true, 'total_paid'=>number_format($total,2,'.',',')]);
     }
 
     public function load_overdue_loan(Request $request)

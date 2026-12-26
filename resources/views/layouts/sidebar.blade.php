@@ -50,6 +50,13 @@ $currentRoute = request()->route()->getName();
                             <span>{{ __('sidebar.all_loans') }}</span>
                         </a>
                     </li>
+
+                    <li class="{{ request()->routeIs('loan.remarks') ? 'nav-active' : ''}}">
+                        <a class="nav-link" href="{{route('loan.remarks')}}">
+                            <i class="far fa-sticky-note" aria-hidden="true"></i>
+                            <span>{{ __('table.remark') }}</span>
+                        </a>
+                    </li>
                     
                     @if(Auth::user()->role_id != 4)
                     <li class="nav-parent {{ request()->routeIs('schedule.*') ? 'nav-expanded nav-active' : ''}}">

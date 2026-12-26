@@ -261,7 +261,8 @@ class ReportController extends Controller
                         WHEN payment_method_logs.type = 'loan' THEN {$loanLatestAmount}
                         ELSE 0 END as loan_top_up"),
                     // Cash book report shows the expense's CURRENT amount (after any edits), not the amount first keyed in
-                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' THEN COALESCE(expenses.amount, payment_method_logs.amount) ELSE 0 END as expenses"),
+                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' AND COALESCE({$expenseTypeExpr}, 'expense') <> 'non-expense' THEN COALESCE(expenses.amount, payment_method_logs.amount) ELSE 0 END as expenses"),
+                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' AND COALESCE({$expenseTypeExpr}, 'expense') = 'non-expense' THEN COALESCE(expenses.amount, payment_method_logs.amount) ELSE 0 END as non_expenses"),
                     \DB::raw("
                         CASE
                             WHEN payment_method_logs.type = 'payment' AND payments.top_up IS NOT NULL AND payments.top_up > 0
@@ -497,7 +498,8 @@ class ReportController extends Controller
                 12 => 'payments.top_up_capital',
                 13 => 'payment_method_logs.amount',
                 14 => 'expenses.amount',
-                15 => 'payment_method_logs.total',
+                15 => 'expenses.amount',
+                16 => 'payment_method_logs.total',
             ];
 
             $orderColIdx = (int) $request->input('order.0.column', 2);
@@ -702,7 +704,8 @@ class ReportController extends Controller
                     \DB::raw("COALESCE(expenses.expense_description, {$lookupDesc}) as expenses_description"),
                     'payments.top_up as top_up',
                     \DB::raw("CASE WHEN payment_method_logs.type = 'loan'    THEN payment_method_logs.amount ELSE 0 END as loan_top_up"),
-                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' THEN payment_method_logs.amount ELSE 0 END as expenses"),
+                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' AND COALESCE({$expenseTypeExpr}, 'expense') <> 'non-expense' THEN payment_method_logs.amount ELSE 0 END as expenses"),
+                    \DB::raw("CASE WHEN payment_method_logs.type = 'expense' AND COALESCE({$expenseTypeExpr}, 'expense') = 'non-expense' THEN payment_method_logs.amount ELSE 0 END as non_expenses"),
 
                     \DB::raw("({$dateExpr}) as date"),
 
@@ -967,7 +970,8 @@ class ReportController extends Controller
                 12 => 'payments.top_up_capital',
                 13 => 'payment_method_logs.amount',
                 14 => 'expenses.amount',
-                15 => 'payment_method_logs.total',
+                15 => 'expenses.amount',
+                16 => 'payment_method_logs.total',
             ];
 
             $orderColIdx = (int) $request->input('order.0.column', 2);
