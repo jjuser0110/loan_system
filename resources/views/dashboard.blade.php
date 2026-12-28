@@ -143,7 +143,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_expenses') }} A</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-expenses-amount" style="color:red;">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-expenses-amount">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -183,7 +183,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_capital') }}</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-capital-amount" style="color:red;">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-capital-amount">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -203,7 +203,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_expenses') }} B</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-expenses-b-amount" style="color:red;">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-expenses-b-amount">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>

@@ -370,7 +370,6 @@ $(document).ready(function () {
                     function numColor(colIdx, val) {
                         if (colIdx === 6)  return [255,140,0];   // Late Paid orange
                         if (colIdx === 7)  return [0,140,0];     // Discount green
-                        if (colIdx === 12) return val > 0 ? [200,0,0] : (val < 0 ? [0,140,0] : [0,0,0]);
                         return val < 0 ? [200,0,0] : (val > 0 ? [0,140,0] : [0,0,0]);
                     }
 
