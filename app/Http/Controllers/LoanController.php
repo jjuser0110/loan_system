@@ -618,7 +618,7 @@ class LoanController extends Controller
                 throw new Exception('Invalid customer code.');
             }
 
-            $pym = PaymentMethod::where('id',$request->payment_method_id)->first();
+            $pym = PaymentMethod::where('id',$request->payment_method_id)->lockForUpdate()->first();
             if(!isset($pym)){
                 throw new Exception('Invalid payment method.');
             }
@@ -1036,7 +1036,7 @@ class LoanController extends Controller
             $old_payment     = (float) $loan->payment;
             $old_balance     = (float) $loan->balance;
 
-            $pym = PaymentMethod::where('id', $loan->payment_method_id)->first();
+            $pym = PaymentMethod::where('id', $loan->payment_method_id)->lockForUpdate()->first();
             if (!$pym) {
                 throw new Exception('Payment method not found.');
             }

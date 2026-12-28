@@ -212,7 +212,7 @@ class ExpenseController extends Controller
             if (!$company) throw new Exception('Selected company does not exist.');
 
             $pm = PaymentMethod::where('id', $request->payment_method_id)
-                ->where('company_id', $company->id)->first();
+                ->where('company_id', $company->id)->lockForUpdate()->first();
             if (!$pm) throw new Exception('Invalid payment method.');
 
             $prefix       = $company->company_code . '-E';
@@ -287,10 +287,10 @@ class ExpenseController extends Controller
             if (!$ownsExpense) throw new Exception('Access denied.');
 
             $pm = PaymentMethod::where('id', $request->payment_method_id)
-                ->where('company_id', $company->id)->first();
+                ->where('company_id', $company->id)->lockForUpdate()->first();
             if (!$pm) throw new Exception('Invalid payment method.');
 
-            $ppm = PaymentMethod::where('id', $expense->payment_method_id)->first();
+            $ppm = PaymentMethod::where('id', $expense->payment_method_id)->lockForUpdate()->first();
             if (!$ppm) throw new Exception('Invalid payment method.');
 
             // Reverse old amount on previous payment method
@@ -362,7 +362,7 @@ class ExpenseController extends Controller
                 throw new Exception('Access denied.');
             }
 
-            $pm = PaymentMethod::where('id', $expense->payment_method_id)->first();
+            $pm = PaymentMethod::where('id', $expense->payment_method_id)->lockForUpdate()->first();
             if (!$pm) {
                 throw new Exception('Invalid payment method.');
             }

@@ -324,7 +324,7 @@ class PaymentController extends Controller
                     throw new Exception('Invalid role id.');
             }
 
-            $pymt = $payment_method_query->first();
+            $pymt = $payment_method_query->lockForUpdate()->first();
             if(!$pymt){
                 throw new Exception('Invalid payment method.');
             }
@@ -635,7 +635,7 @@ class PaymentController extends Controller
                     throw new Exception('Invalid role id.');
             }
 
-            $pymt = $payment_method_query->first();
+            $pymt = $payment_method_query->lockForUpdate()->first();
             if(!$pymt){
                 throw new Exception('Invalid payment method.');
             }
@@ -643,7 +643,7 @@ class PaymentController extends Controller
                 throw new Exception('Payment method is inactive.');
             }
 
-            $prev_pymt = PaymentMethod::where('id',$prev_payment_method_id)->first();
+            $prev_pymt = PaymentMethod::where('id',$prev_payment_method_id)->lockForUpdate()->first();
             if(!$prev_pymt){
                 throw new Exception('Unable to find previous payment method.');
             }
@@ -925,7 +925,7 @@ class PaymentController extends Controller
             $discount_amount = $payment->discount_amount ?? 0;
             $total_payment = $payment_amount + $discount_amount;
 
-            $pymt = PaymentMethod::where('id',$payment->payment_method_id)->first();
+            $pymt = PaymentMethod::where('id',$payment->payment_method_id)->lockForUpdate()->first();
             if($pymt){
                 $pymt_before = $pymt->amount;
                 $pymt_total = ($payment_amount + $interest_paid_amount + $late_paid_amount) * -1;

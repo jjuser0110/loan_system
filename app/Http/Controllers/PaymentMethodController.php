@@ -264,7 +264,7 @@ class PaymentMethodController extends Controller
                 'amount' => 'required|numeric',
             ]);
 
-            $p = PaymentMethod::where('id',$request->payment_method_id)->first();
+            $p = PaymentMethod::where('id',$request->payment_method_id)->lockForUpdate()->first();
             if(!isset($p)){
                 throw new Exception('Unable to get payment method details.');
             }

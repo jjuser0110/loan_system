@@ -83,7 +83,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_stock_a') }}</h4>
                                 <div class="info">
-                                    <strong class="amount">${{ $companies->total_stocka ?? 0.00 }}</strong>
+                                    <strong class="amount">${{ number_format($companies->total_stocka ?? 0, 2) }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -103,7 +103,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_stock_b') }}</h4>
                                 <div class="info">
-                                    <strong class="amount">${{ $companies->total_stockb ?? 0.00 }}</strong>
+                                    <strong class="amount">${{ number_format($companies->total_stockb ?? 0, 2) }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -123,7 +123,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_stock_bb') }}</h4>
                                 <div class="info">
-                                    <strong class="amount">${{ $companies->total_stockbb ?? 0.00 }}</strong>
+                                    <strong class="amount">${{ number_format($companies->total_stockbb ?? 0, 2) }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -132,18 +132,18 @@
             </div>
 
             <div class="col-xxl-4 col-xl-6 col-lg-6">
-                <section class="card card-featured-left card-featured-success mb-3">
+                <section class="card card-featured-left card-featured-warning mb-3">
                     <div class="card-body">
                         <div class="widget-summary">
                             <div class="widget-summary-col widget-summary-col-icon">
-                                <div class="summary-icon bg-success">
+                                <div class="summary-icon bg-warning">
                                     <i class="fas fa-dollar-sign"></i>
                                 </div>
                             </div>
                             <div class="cus-card">
-                                <h4 class="title">{{ __('table.total_paid') }}</h4>
+                                <h4 class="title">{{ __('table.total_expenses') }} A</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-paid">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-expenses-amount" style="color:red;">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -183,7 +183,7 @@
                             <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_capital') }}</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-capital-amount">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-capital-amount" style="color:red;">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -201,9 +201,9 @@
                                 </div>
                             </div>
                             <div class="cus-card">
-                                <h4 class="title">{{ __('table.total_expenses') }}</h4>
+                                <h4 class="title">{{ __('table.total_expenses') }} B</h4>
                                 <div class="info">
-                                    <strong class="amount" id="total-expenses-amount">{{ __('table.loading') }}</strong>
+                                    <strong class="amount" id="total-expenses-b-amount" style="color:red;">{{ __('table.loading') }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -261,6 +261,26 @@
                                 </div>
                             </div>
                             <div class="cus-card">
+                                <h4 class="title">{{ __('table.total_paid') }}</h4>
+                                <div class="info">
+                                    <strong class="amount" id="total-paid">{{ __('table.loading') }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-xxl-4 col-xl-6 col-lg-6">
+                <section class="card card-featured-left card-featured-success mb-3">
+                    <div class="card-body">
+                        <div class="widget-summary">
+                            <div class="widget-summary-col widget-summary-col-icon">
+                                <div class="summary-icon bg-success">
+                                    <i class="fas fa-dollar-sign"></i>
+                                </div>
+                            </div>
+                            <div class="cus-card">
                                 <h4 class="title">{{ __('table.total_cash&bank') }}</h4>
                                 <div class="info">
                                     <strong class="amount" id="total-payment-method-amount">{{ __('table.loading') }}</strong>
@@ -290,6 +310,7 @@
                     </div>
                 </section>
             </div>
+
         </div>
     </div>
 
@@ -559,6 +580,16 @@
         });
 
 
+        // Total Expenses B = Total Expenses A (money out) + Total Capital (money lent out)
+        var dashTotals = { expenses: null, capital: null };
+        function updateExpensesB() {
+            if (dashTotals.expenses === null || dashTotals.capital === null) return;
+            var exp = parseFloat(String(dashTotals.expenses).replace(/,/g, '')) || 0;
+            var cap = parseFloat(String(dashTotals.capital).replace(/,/g, '')) || 0;
+            var b = exp - Math.abs(cap);
+            document.getElementById('total-expenses-b-amount').innerHTML = '$' + b.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         // LOAD CAPITAL
         fetch(`{{ route('loan.fetch_capital') }}`, {
             headers: {
@@ -568,6 +599,7 @@
         .then(response => response.json())
         .then(data => {
             document.getElementById('total-capital-amount').innerHTML = '$'+data.total_capital ?? '0.00';
+            dashTotals.capital = data.total_capital; updateExpensesB();
         })
         .catch(error => {
             console.error('Search failed:', error);
@@ -610,6 +642,7 @@
         .then(response => response.json())
         .then(data => {
             document.getElementById('total-expenses-amount').innerHTML = '$'+(data.total_expenses ?? '0.00');
+            dashTotals.expenses = data.total_expenses ?? '0.00'; updateExpensesB();
         })
         .catch(error => {
             console.error('Search failed:', error);
