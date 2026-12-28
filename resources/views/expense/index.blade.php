@@ -543,6 +543,11 @@
             setupPaymentMethod(firstCompany);
         }
 
+        // Date: today by default (can still be changed)
+        const now = new Date();
+        const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        $('#form-create-expense [name="date"]').val(today);
+
         $('#modal-create-expenses').modal('show');
     }
 
