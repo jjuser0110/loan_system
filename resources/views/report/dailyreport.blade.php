@@ -115,8 +115,11 @@
                 {
                     "data": "stock_a",
                     "name": "stock_a",
-                    "render": function(data) {
-                        return data ? parseFloat(data).toFixed(2) : '0.00';
+                    render: function(data) {
+                        let value = data ? parseFloat(data) : 0;
+                        let color = value < 0 ? 'red' : 'green';
+
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -126,7 +129,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -136,7 +139,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -146,7 +149,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -156,7 +159,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -166,7 +169,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -176,7 +179,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -186,7 +189,7 @@
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';
 
-                        return `<span style="color:${color}">${value.toFixed(2)}</span>`;
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
                     }
                 },
                 {
@@ -236,6 +239,8 @@
     });
 </script>
     <style>
+        /* Daily Report: all table contents in bold */
+        #table-daily-reports tbody td { font-weight: bold; }
         /* Frozen header: the table scrolls in its own box, titles stay on top */
         .report-scroll { max-height: 75vh; overflow: auto; }
         .report-scroll #table-daily-reports thead th {

@@ -838,7 +838,12 @@
             if (collectionType === 'SKIM A' && type === 'INTEREST') {
                 $('#add-input-payment-interest').val((parseFloat(addLoan.interest_amount) * multiplier).toFixed(2));
             } else {
-                $('#add-input-payment-amount').val((parseFloat(addLoan.first_payment) * multiplier).toFixed(2));
+                // add up what the next N unpaid schedules really still owe (part-paid / different first or last amounts)
+                let scheduleTotal = parseFloat(addLoan.first_payment) * multiplier;
+                if (Array.isArray(addLoan.schedule_owed) && addLoan.schedule_owed.length) {
+                    scheduleTotal = addLoan.schedule_owed.slice(0, multiplier).reduce(function (sum, v) { return sum + (parseFloat(v) || 0); }, 0);
+                }
+                $('#add-input-payment-amount').val(scheduleTotal.toFixed(2));
             }
 
             if (addLoan.next_due_date) {

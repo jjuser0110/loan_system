@@ -7,6 +7,7 @@ use App\Models\DailyReport;
 use App\Models\Company;
 use App\Models\Loan;
 use App\Models\Expense;
+use App\Models\PaymentMethod;
 use Carbon\Carbon;
 use DB;
 
@@ -30,19 +31,20 @@ class DailyReportAutoSave extends Command
                 ->whereDate('created_at', '<=', $yesterday)
                 ->sum('loan_amount');
 
-            // Calculate payment (sum of all payments for this company created yesterday)
+            // Payment = Total Paid on the Dashboard (paid + interest paid + late paid)
             $payment = Loan::where('company_id', $company->id)
-                ->whereDate('created_at', '<=', $yesterday)
-                ->sum('payment');
+                ->sum(DB::raw('COALESCE(paid,0) + COALESCE(interest_paid,0) + COALESCE(late_paid,0)'));
 
-            // Calculate expenses (sum of all expenses for this company created yesterday)
-            $expenses = Expense::where('company_id', $company->id)
-                ->whereDate('created_at', '<=', $yesterday)
+            // Expenses = Total Expenses B on the Dashboard (Total Expenses A + Total Capital, both money out)
+            $expensesA = Expense::where('company_id', $company->id)
+                ->where('expense_type', 'expense')
                 ->sum('amount');
+            $capital = Loan::where('company_id', $company->id)->sum('capital');
+            $expenses = $expensesA - abs($capital);
 
-            // Calculate account_total_amount (sum of all outstanding for this company)
-            $account_total_amount = Loan::where('company_id', $company->id)
-                ->sum('outstanding');
+            // Account Total = Total Cash & Bank on the Dashboard (all account balances)
+            $account_total_amount = PaymentMethod::where('company_id', $company->id)
+                ->sum('amount');
 
             DailyReport::firstOrCreate(
                 [

@@ -292,6 +292,10 @@ class ExpenseController extends Controller
 
             $ppm = PaymentMethod::where('id', $expense->payment_method_id)->lockForUpdate()->first();
             if (!$ppm) throw new Exception('Invalid payment method.');
+            // Same account: use ONE object, so the second save is never skipped
+            if ($pm->id == $ppm->id) {
+                $pm = $ppm;
+            }
 
             // Reverse old amount on previous payment method
             $ppm_before = $ppm->amount;

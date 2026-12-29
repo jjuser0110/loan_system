@@ -647,6 +647,11 @@ class PaymentController extends Controller
             if(!$prev_pymt){
                 throw new Exception('Unable to find previous payment method.');
             }
+            // Same account: use ONE object. With two copies, the second save could be skipped
+            // (when the amount looked unchanged) and the reversed amount was lost from the balance.
+            if ($pymt->id == $prev_pymt->id) {
+                $pymt = $prev_pymt;
+            }
 
             $prev_final_amount = $prev_pymt->amount + ($prev_total_nett * -1);
             $payment->payment_method_logs()->create([
@@ -1235,6 +1240,14 @@ class PaymentController extends Controller
             ->whereRaw('payment_amount - (paid_amount + discount_amount) > 0')
             ->count();
 
+        // What each unpaid schedule still owes, oldest first (so "pay N months" adds up the real amounts)
+        $scheduleOwed = PaymentSchedule::where('loan_code', $loan->loan_code)
+            ->whereRaw('payment_amount - (paid_amount + discount_amount) > 0')
+            ->orderBy('due_date', 'asc')
+            ->get()
+            ->map(fn ($s) => round($s->payment_amount - ($s->paid_amount + $s->discount_amount), 2))
+            ->values();
+
         return response()->json([
             'success'          => true,
             'loan_code'        => $loan->loan_code,
@@ -1248,6 +1261,7 @@ class PaymentController extends Controller
             'interest_rate'    => $loan->interest_rate ?? 0,
             'interest_amount'  => ($loan->balance / 100) * $loan->interest_rate,
             'schedule_count'   => $remainingSchedules,
+            'schedule_owed'    => $scheduleOwed,
         ]);
     }
 }
