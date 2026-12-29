@@ -46,6 +46,7 @@
                 <table class="table cus-table table-bordered table-striped mb-0" id="table-expense">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>{{ __('table.expense_code') }}</th>
                             <th>{{ __('table.title') }}</th>
                             <th>{{ __('table.description') }}</th>
@@ -63,7 +64,7 @@
                     <tbody></tbody>
                     <tfoot>
                         <tr>
-                            <th colspan="3" style="text-align:right">Total :</th>
+                            <th colspan="4" style="text-align:right">Total :</th>
                             <th id="total-expense-amount"></th>
                             <th id="total-non-amount"></th>
                             <th colspan="6"></th>
@@ -267,8 +268,16 @@
                     d.company    = $('#filter_company').val();
                 }
             },
-            "order": [[0, "asc"]],
+            "order": [[1, "asc"]],
             "columns": [
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
                 { "data": "expense_code" },
                 { "data": "expense_title" },
                 { "data": "expense_description" },
@@ -342,14 +351,14 @@
             let api = this.api();
 
             let expenseTotal = api
-                .column(3, { page: 'current' })
+                .column(4, { page: 'current' })
                 .data()
                 .reduce(function(a, b) {
                     return parseFloat(a || 0) + parseFloat(b || 0);
                 }, 0);
 
             let nonExpenseTotal = api
-                .column(4, { page: 'current' })
+                .column(5, { page: 'current' })
                 .data()
                 .reduce(function(a, b) {
                     return parseFloat(a || 0) + parseFloat(b || 0);

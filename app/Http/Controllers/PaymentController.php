@@ -27,7 +27,14 @@ class PaymentController extends Controller
 
     public function index(Request $request)
     {
-        $companies = Company::orderBy('company_name')->get();
+        // Only the companies this user may see
+        $companies = Company::orderBy('company_name');
+        switch (Auth::user()->role_id) {
+            case 1: break;
+            case 2: $companies->where('branch_id', Auth::user()->branch_id); break;
+            default: $companies->where('id', Auth::user()->company_id); break;
+        }
+        $companies = $companies->get();
 
         return view('payment.index')->with('companies', $companies);
     }
@@ -122,7 +129,25 @@ class PaymentController extends Controller
                 $query->where('loans.loan_code', $request->loan_code);
             }
 
+            // Date filter (All Payment page): payment date = payments.created_at
+            if ($request->filled('from_date')) {
+                $query->whereDate('payments.created_at', '>=', $request->from_date);
+            }
+            if ($request->filled('to_date')) {
+                $query->whereDate('payments.created_at', '<=', $request->to_date);
+            }
+
             $recordsTotal    = (clone $query)->count();
+
+            // Totals of every filtered row (not only the visible page)
+            $sums = (clone $query)->select([
+                    DB::raw('COALESCE(SUM(payments.payment_amount),0) as paid'),
+                    DB::raw('COALESCE(SUM(payments.discount_amount),0) as discount'),
+                    DB::raw('COALESCE(SUM(payments.interest_paid_amount),0) as interest_paid'),
+                    DB::raw('COALESCE(SUM(payments.late_paid_amount),0) as late_paid'),
+                    DB::raw('COALESCE(SUM(payments.top_up_capital),0) as top_up_capital'),
+                    DB::raw('COALESCE(SUM(payments.top_up),0) as top_up'),
+                ])->toBase()->first();
             $recordsFiltered = $recordsTotal;
 
             $data = $query
@@ -155,6 +180,7 @@ class PaymentController extends Controller
                 "recordsTotal"    => $recordsTotal,
                 "recordsFiltered" => $recordsFiltered,
                 "data"            => $data,
+                "totals"          => $sums,
             ]);
 
         } catch(Exception $e) {

@@ -39,6 +39,7 @@
                 <table class="table cus-table table-bordered table-striped mb-0" id="table-customer">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>{{ __('table.customer') }}</th>
                             <th>NRIC</th>
                             <th>{{ __('table.mobile') }}</th>
@@ -150,9 +151,17 @@
                 }
             },
             "order": [
-                [0, "desc"]
+                [1, "desc"]
             ],
             "columns": [
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
                 {
                     "data": "customer_code",
                     "render": function(data, type, row, meta) {

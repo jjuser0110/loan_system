@@ -4,21 +4,31 @@
     <h2>{{ __('table.payment') }}</h2>
 </header>
 @include('layouts.flash-message')
-@if(Auth::user()->role_id == 1)
 <div class="row mb-3">
-    <div class="col-md-4">
+    <div class="col-md-3">
+        <label>{{ __('table.from_date') }}</label>
+        <input type="date" id="filter_from_date" class="form-control" value="{{ date('Y-m-d') }}">
+    </div>
+    <div class="col-md-3">
+        <label>{{ __('table.to_date') }}</label>
+        <input type="date" id="filter_to_date" class="form-control" value="{{ date('Y-m-d') }}">
+    </div>
+    <div class="col-md-3">
         <label>{{ __('table.company') }}</label>
         <select id="filter_company" class="form-control">
             <option value="">{{ __('table.select_company') }}</option>
             @foreach($companies as $company)
-                <option value="{{ $company->id }}">
-                    {{ $company->company_name }} ({{ $company->company_code }})
-                </option>
+                <option value="{{ $company->id }}">{{ $company->company_name }} ({{ $company->company_code }})</option>
             @endforeach
         </select>
     </div>
+    <div class="col-md-3 d-flex align-items-end gap-2">
+        <button class="btn btn-primary w-100" id="btn-filter">{{ __('table.filter') }}</button>
+        <button class="btn btn-danger w-100" id="btn-download-pdf">
+            <i class="fas fa-file-pdf"></i> PDF
+        </button>
+    </div>
 </div>
-@endif
 <div class="row" style="padding-top:0">
     <div class="col-lg-12 mb-3">
         <section class="card">
@@ -29,6 +39,7 @@
                 <table class="table cus-table table-bordered table-striped mb-0" id="table-payment">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>{{ __('table.payment_code') }}</th>
                             <th>{{ __('table.payment_date') }}</th>
                             <th>{{ __('table.sched') }}</th>
@@ -48,6 +59,21 @@
                         </tr>
                     </thead>
                     <tbody></tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="4" style="text-align:right">Total :</th>
+                            <th id="pay-total-paid"></th>
+                            <th id="pay-total-discount"></th>
+                            <th id="pay-total-int"></th>
+                            <th id="pay-total-late"></th>
+                            <th id="pay-total-topup-cap"></th>
+                            <th id="pay-total-topup-amt"></th>
+                            <th colspan="4"></th>
+                            @if(Auth::user()->role_id <= 3)
+                            <th></th>
+                            @endif
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </section>
@@ -251,6 +277,8 @@
 @endsection
 
 @section('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script>
         let table_payment;
         $(document).ready(function() {
@@ -264,12 +292,34 @@
                     "type": "GET",
                     "data": function(d) {
                         d.company_id = $('#filter_company').val() || '';
+                        d.from_date  = $('#filter_from_date').val() || '';
+                        d.to_date    = $('#filter_to_date').val() || '';
                     }
                 },
                 "order": [
-                    [1, "desc"]
+                    [2, "desc"]
                 ],
+                "drawCallback": function() {
+                    // Totals of all filtered payments (sent by the server)
+                    let json = this.api().ajax.json() || {};
+                    let t = json.totals || {};
+                    function fmt(v) { return (parseFloat(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+                    $('#pay-total-paid').html(fmt(t.paid));
+                    $('#pay-total-discount').html('<span style="color:green">' + fmt(t.discount) + '</span>');
+                    $('#pay-total-int').html(fmt(t.interest_paid));
+                    $('#pay-total-late').html('<span style="color:orange">' + fmt(t.late_paid) + '</span>');
+                    $('#pay-total-topup-cap').html('<span style="color:orange">' + fmt(t.top_up_capital) + '</span>');
+                    $('#pay-total-topup-amt').html('<span style="color:orange">' + fmt(t.top_up) + '</span>');
+                },
                 "columns": [
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
                 {
                     "data": "payment_code"
                 },
@@ -371,7 +421,95 @@
             $(document).on('change', '#filter_company', function() {
                 table_payment.draw();
             });
+            $('#btn-filter').on('click', function() {
+                table_payment.ajax.reload();
+            });
+            $('#btn-download-pdf').on('click', downloadPaymentPdf);
+            if (window.pdfPreloadChinese) pdfPreloadChinese();
         });
+
+        // ================= PDF (same filters as the table) =================
+        function downloadPaymentPdf() {
+            let from    = $('#filter_from_date').val();
+            let to      = $('#filter_to_date').val();
+            let company = $('#filter_company').val();
+            let companyLabel = $('#filter_company option:selected').text().trim();
+            let $btn = $('#btn-download-pdf');
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Generating...');
+
+            $.ajax({
+                url: "{{ route('payment.load_payment') }}",
+                type: "GET",
+                data: {
+                    from_date: from, to_date: to, company_id: company,
+                    start: 0, length: 100000,
+                    order: [{ column: 0, dir: 'asc' }],
+                    columns: [{ data: 'created_at' }]
+                },
+                success: function(response) {
+                    try {
+                        let rows = response.data || [];
+                        if (!rows.length) { alert('No data to export.'); return; }
+                        let t = response.totals || {};
+                        function n(v) { v = parseFloat(v) || 0; return v !== 0 ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'; }
+                        function tot(v) { return (parseFloat(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+                        const { jsPDF } = window.jspdf;
+                        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                        if (window.pdfUseChinese) pdfUseChinese(doc);
+                        const PW = doc.internal.pageSize.width;
+
+                        doc.setFontSize(14); doc.setFont('helvetica', 'bold');
+                        doc.text('Payment Report', PW / 2, 12, { align: 'center' });
+                        doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+                        let sub = [];
+                        if (companyLabel && company) sub.push('Company: ' + companyLabel);
+                        if (from) sub.push('From: ' + from);
+                        if (to)   sub.push('To: ' + to);
+                        if (sub.length) doc.text(sub.join('   |   '), PW / 2, 18, { align: 'center' });
+                        doc.setFontSize(8);
+                        doc.text('Generated: ' + new Date().toLocaleString(), PW / 2, 23, { align: 'center' });
+
+                        let body = rows.map(function(r, i) {
+                            let d = r.created_at ? r.created_at.substring(0, 10).split('-').reverse().join('-') : '-';
+                            return [
+                                i + 1, r.payment_code || '-', d,
+                                (r.customer_name || '-') + (r.customer_code ? ' (' + r.customer_code + ')' : ''),
+                                r.loan_code || '-', r.collection_type || '-',
+                                n(r.payment_amount), n(r.discount_amount), n(r.interest_paid_amount),
+                                n(r.late_paid_amount), n(r.top_up_capital), n(r.top_up),
+                                r.remark || '-'
+                            ];
+                        });
+
+                        doc.autoTable({
+                            startY: 27,
+                            head: [['No', 'Payment Code', 'Date', 'Customer', 'Loan Code', 'Type', 'Paid', 'Discount', 'Int Paid', 'Late Paid', 'Top-up Cap', 'Top-up Amt', 'Remark']],
+                            body: body,
+                            foot: [['', '', '', '', '', 'Total', tot(t.paid), tot(t.discount), tot(t.interest_paid), tot(t.late_paid), tot(t.top_up_capital), tot(t.top_up), '']],
+                            showFoot: 'lastPage',
+                            theme: 'grid',
+                            styles: { fontSize: 7, cellPadding: 1.5 },
+                            headStyles: { fillColor: [0, 123, 255], textColor: 255, fontStyle: 'bold' },
+                            footStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
+                            columnStyles: { 0: { cellWidth: 9 }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' }, 10: { halign: 'right' }, 11: { halign: 'right' } },
+                            margin: { left: 10, right: 10 }
+                        });
+
+                        doc.save('payment_report_' + (from || 'all') + '_' + (to || 'all') + '.pdf');
+                    } catch (e) {
+                        console.error(e);
+                        alert('Failed to generate PDF.');
+                    } finally {
+                        $btn.prop('disabled', false).html('<i class="fas fa-file-pdf"></i> PDF');
+                    }
+                },
+                error: function() {
+                    alert('Failed to load data for PDF.');
+                    $btn.prop('disabled', false).html('<i class="fas fa-file-pdf"></i> PDF');
+                }
+            });
+        }
 
         // ================= UPDATE PAYMENT MODAL =================
         const GREY = 'opacity:0.45; pointer-events:none; user-select:none;';

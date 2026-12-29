@@ -40,6 +40,7 @@
                 <table class="table cus-table table-bordered table-striped mb-0" id="table-daily-reports">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>{{ __('table.company') }}</th>
                             <th>{{ __('table.branch') }}</th>
                             <th>{{ __('table.stock_a') }}</th>
@@ -97,8 +98,16 @@
                     d.company_id = $('#filter_company').val();
                 }
             },
-            order: [[11, "desc"]],
+            order: [[12, "desc"]],
             columns: [
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
                 {
                     "data": "company_name",
                     "name": "company_name",

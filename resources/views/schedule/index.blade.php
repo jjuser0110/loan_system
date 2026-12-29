@@ -54,6 +54,7 @@
                 <table class="table cus-table table-bordered table-striped mb-0" id="table-payment-schedules">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>{{ __('table.schedule_code') }}</th>
                             <th>{{ __('table.due_date') }}</th>
                             <th>{{ __('table.payment') }}</th>
@@ -165,9 +166,17 @@
                 }
             },
             "order": [
-                [2, "desc"]
+                [3, "desc"]
             ],
             "columns": [
+                {
+                    "data": null,
+                    "orderable": false,
+                    "searchable": false,
+                    "render": function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
                 {
                     "data": "schedule_code"
                 },
