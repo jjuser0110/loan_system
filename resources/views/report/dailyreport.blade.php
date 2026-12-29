@@ -48,7 +48,8 @@
                             <th>{{ __('table.company_amount') }}</th>
                             <th>{{ __('table.loan_topup') }}</th>
                             <th>{{ __('table.payment') }}</th>
-                            <th>{{ __('table.expenses') }}</th>
+                            <th>{{ __('table.expenses') }} A</th>
+                            <th>{{ __('table.expenses') }} B</th>
                             <th>{{ __('table.account_total') }}</th>
                             <th>{{ __('table.created_date') }}</th>
                             <th>{{ __('table.closing_date') }}</th>
@@ -96,7 +97,7 @@
                     d.company_id = $('#filter_company').val();
                 }
             },
-            order: [[10, "desc"]],
+            order: [[11, "desc"]],
             columns: [
                 {
                     "data": "company_name",
@@ -165,6 +166,16 @@
                 {
                     "data": "payment",
                     "name": "payment",
+                    render: function(data) {
+                        let value = data ? parseFloat(data) : 0;
+                        let color = value < 0 ? 'red' : 'green';
+
+                        return `<span style="color:${color}">${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+                    }
+                },
+                {
+                    "data": "expenses_a",
+                    "name": "expenses_a",
                     render: function(data) {
                         let value = data ? parseFloat(data) : 0;
                         let color = value < 0 ? 'red' : 'green';

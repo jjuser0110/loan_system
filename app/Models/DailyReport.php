@@ -19,6 +19,7 @@ class DailyReport extends Model
         'company_amount',
         'loan_topup',
         'payment',
+        'expenses_a',
         'expenses',
         'account_total_amount',
         'created_date',

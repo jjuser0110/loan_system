@@ -58,6 +58,7 @@ class DailyReportAutoSave extends Command
                     'company_amount' => $company->amount ?? 0,
                     'loan_topup' => $loan_topup ?? 0,
                     'payment' => $payment ?? 0,
+                    'expenses_a' => $expensesA ?? 0,
                     'expenses' => $expenses ?? 0,
                     'account_total_amount' => $account_total_amount ?? 0,
                     'created_date' => $today,
