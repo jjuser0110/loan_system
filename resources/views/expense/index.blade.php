@@ -9,11 +9,11 @@
 <div class="row mb-3">
     <div class="col-md-3">
         <label>{{ __('table.from_date') }}</label>
-        <input type="date" id="filter_from_date" class="form-control">
+        <input type="date" id="filter_from_date" class="form-control" value="{{ date('Y-m-d') }}">
     </div>
     <div class="col-md-3">
         <label>{{ __('table.to_date') }}</label>
-        <input type="date" id="filter_to_date" class="form-control">
+        <input type="date" id="filter_to_date" class="form-control" value="{{ date('Y-m-d') }}">
     </div>
     <div class="col-md-3">
         <label>{{ __('table.company') }}</label>
@@ -387,7 +387,8 @@
         if (to)      $('#filter_to_date').val(to);
         if (company) $('#filter_company').val(company);
 
-        if (from || to || company) {
+        // Dates start at today, so always load straight away
+        if (true) {
             table_expense.ajax.reload(function() {
                 $('#btn-download-pdf').prop('disabled', false);
             });

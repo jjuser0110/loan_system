@@ -139,6 +139,7 @@
                     data: null,
                     orderable: false,
                     searchable: false,
+                    width: "30px",
                     render: function(data, type, row, meta) {
                         return meta.row + meta.settings._iDisplayStart + 1;
                     }
@@ -150,7 +151,7 @@
                     }
                 },
                 { data: "reference_type" },
-                { data: "new_ic" },
+                { data: "new_ic", className: "text-nowrap" },
                 { data: "name" },
                 { data: "designation" },
                 { data: "mobile" },

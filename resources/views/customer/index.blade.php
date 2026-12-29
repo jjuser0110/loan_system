@@ -158,6 +158,7 @@
                     "data": null,
                     "orderable": false,
                     "searchable": false,
+                    "width": "30px",
                     "render": function(data, type, row, meta) {
                         return meta.row + meta.settings._iDisplayStart + 1;
                     }
@@ -169,7 +170,8 @@
                     }
                 },
                 {
-                    "data": "nric_number"
+                    "data": "nric_number",
+                    "className": "text-nowrap"
                 },
                 {
                     "data": "mobile"
